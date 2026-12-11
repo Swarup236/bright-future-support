@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>Bright Future AI Support</title>
 
 <style>
@@ -16,15 +17,18 @@ padding:15px;
 }
 
 .container{
-max-width:600px;
-margin:20px auto;
+max-width:650px;
+margin:15px auto;
 background:white;
 padding:20px;
 border-radius:15px;
 box-shadow:0 4px 15px #0002;
 }
 
-h2{text-align:center;color:#263b80}
+h2,h3{
+text-align:center;
+color:#263b80;
+}
 
 #chatbox{
 height:350px;
@@ -39,17 +43,11 @@ margin-bottom:12px;
 padding:10px;
 margin:8px 0;
 border-radius:10px;
-line-height:1.5;
+line-height:1.6;
 }
 
-.user{
-background:#dbeafe;
-text-align:right;
-}
-
-.bot{
-background:#dcfce7;
-}
+.user{background:#dbeafe}
+.bot{background:#dcfce7}
 
 input{
 width:100%;
@@ -62,15 +60,17 @@ font-size:16px;
 
 button{
 width:100%;
-padding:13px;
+padding:12px;
 margin:5px 0;
 background:#263b80;
 color:white;
 border:none;
 border-radius:8px;
-font-size:16px;
+font-size:15px;
 cursor:pointer;
 }
+
+button:active{opacity:.8}
 
 .admin{
 background:#f1f5f9;
@@ -79,7 +79,26 @@ border-radius:10px;
 margin-top:25px;
 }
 
+.query{
+background:white;
+padding:12px;
+border-radius:8px;
+margin:10px 0;
+border:1px solid #ddd;
+overflow-wrap:anywhere;
+}
+
+.delete{
+background:#dc2626;
+}
+
+.small{
+font-size:12px;
+color:#666;
+}
+
 hr{margin:25px 0}
+
 </style>
 </head>
 
@@ -88,22 +107,28 @@ hr{margin:25px 0}
 <div class="container">
 
 <h2>🎓 Bright Future Coaching Center</h2>
+
 <p style="text-align:center">
 Welcome! আমাদের AI Customer Support-এ স্বাগতম।
 </p>
 
 <div id="chatbox">
+
 <div class="message bot">
 নমস্কার! আমি Bright Future-এর AI Assistant।
 আপনার কী জানতে ইচ্ছা করছে?
 </div>
+
 </div>
 
-<input id="userInput"
+<input
+id="userInput"
 placeholder="আপনার প্রশ্ন লিখুন..."
-onkeydown="if(event.key==='Enter') sendMessage()">
+onkeydown="if(event.key==='Enter')sendMessage()">
 
-<button onclick="sendMessage()">Send Message</button>
+<button onclick="sendMessage()">
+Send Message
+</button>
 
 <hr>
 
@@ -111,27 +136,54 @@ onkeydown="if(event.key==='Enter') sendMessage()">
 
 <h3>🔐 Admin Panel</h3>
 
-<input id="adminPassword"
+<input
+id="adminPassword"
 type="password"
 placeholder="Admin Password">
 
-<button onclick="loginAdmin()">Admin Login</button>
+<button onclick="loginAdmin()">
+Admin Login
+</button>
 
 <div id="adminArea" style="display:none">
 
-<h3>নতুন FAQ যোগ করুন</h3>
+<hr>
 
-<input id="newQuestion"
+<h3>➕ Add New FAQ</h3>
+
+<input
+id="newQuestion"
 placeholder="Question">
 
-<input id="newAnswer"
+<input
+id="newAnswer"
 placeholder="Answer">
 
-<button onclick="addFAQ()">Add FAQ</button>
-
-<button onclick="logoutAdmin()">Logout</button>
+<button onclick="addFAQ()">
+Add FAQ
+</button>
 
 <p id="adminMessage"></p>
+
+<hr>
+
+<h3>📊 Customer Query Dashboard</h3>
+
+<button onclick="showQueries()">
+View Customer Questions
+</button>
+
+<div id="queryStats"></div>
+
+<div id="queryList"></div>
+
+<button class="delete" onclick="clearQueries()">
+Delete All Questions
+</button>
+
+<button onclick="logoutAdmin()">
+Logout
+</button>
 
 </div>
 </div>
@@ -139,13 +191,24 @@ placeholder="Answer">
 
 <script>
 
-const defaultFAQs = [
+// DEFAULT FAQ DATABASE
+
+const defaultFAQs=[
 
 {q:["ভর্তি","admission","ভর্তি হতে চাই"],
 a:"Bright Future Coaching Center-এ ভর্তি চলছে। ভর্তি হতে অফিসে যোগাযোগ করুন।"},
 
 {q:["ফি","বেতন","fees","course fee"],
 a:"মাসিক ফি: গণিত ₹৮০০, ইংরেজি ₹৭০০, বিজ্ঞান ₹৯০০ এবং কম্বাইন্ড কোর্স ₹১৫০০। এগুলো ডেমোর নমুনা ফি।"},
+
+{q:["গণিতের ফি","math fee","mathematics fee"],
+a:"গণিতের মাসিক ফি ₹৮০০।"},
+
+{q:["ইংরেজির ফি","english fee"],
+a:"ইংরেজির মাসিক ফি ₹৭০০।"},
+
+{q:["বিজ্ঞানের ফি","science fee"],
+a:"বিজ্ঞানের মাসিক ফি ₹৯০০।"},
 
 {q:["সময়","ক্লাস","timing","class time"],
 a:"আমাদের ক্লাস সকাল ৮টা থেকে বিকেল ৪টা পর্যন্ত বিভিন্ন ব্যাচে হয়।"},
@@ -175,48 +238,107 @@ a:"আমাদের কোচিং সেন্টারে সরাসর�
 a:"ছুটির সময়সূচি কোচিং সেন্টারের নোটিশ অনুযায়ী জানানো হয়।"},
 
 {q:["যোগাযোগ","contact","phone"],
-a:"যোগাযোগের জন্য Bright Future Coaching Center-এর অফিসে আসুন।"}
+a:"যোগাযোগের জন্য Bright Future Coaching Center-এর অফিসে আসুন।"},
+
+{q:["লাইব্রেরি","library"],
+a:"হ্যাঁ, আমাদের কোচিং সেন্টারে শিক্ষার্থীদের জন্য লাইব্রেরির সুবিধা রয়েছে।"}
 
 ];
 
-let faqs = JSON.parse(
-localStorage.getItem("brightFAQs")
-) || defaultFAQs;
 
-function normalize(text){
-return text.toLowerCase().trim();
+// LOAD SAVED DATA
+
+function loadData(key,fallback){
+
+try{
+const data=localStorage.getItem(key);
+return data ? JSON.parse(data) : fallback;
+}catch(error){
+return fallback;
 }
+
+}
+
+let faqs=loadData("brightFAQs",defaultFAQs);
+
+let queries=loadData("brightQueries",[]);
+
+
+// SAVE DATA
+
+function saveData(){
+
+localStorage.setItem(
+"brightFAQs",
+JSON.stringify(faqs)
+);
+
+localStorage.setItem(
+"brightQueries",
+JSON.stringify(queries)
+);
+
+}
+
+
+// CHAT SYSTEM
 
 function sendMessage(){
 
 const input=document.getElementById("userInput");
+
 const question=input.value.trim();
 
 if(!question)return;
 
 addMessage(question,"user");
 
-const normalized=normalize(question);
+const normalized=question.toLowerCase();
 
 let answer="দুঃখিত! এই প্রশ্নের উত্তর আমার কাছে নেই। বিস্তারিত জানতে আমাদের অফিসে যোগাযোগ করুন।";
 
 for(let faq of faqs){
 
-if(faq.q.some(keyword =>
-normalized.includes(normalize(keyword))
-)){
+const matched=faq.q.some(keyword=>
+normalized.includes(keyword.toLowerCase())
+);
+
+if(matched){
 answer=faq.a;
 break;
 }
 
 }
 
+
+// SAVE CUSTOMER QUESTION
+
+const record={
+
+id:Date.now().toString()+"-"+Math.random(),
+
+question:question,
+
+answer:answer,
+
+time:new Date().toISOString()
+
+};
+
+queries.unshift(record);
+
+saveData();
+
+input.value="";
+
 setTimeout(()=>{
 addMessage(answer,"bot");
 },300);
 
-input.value="";
 }
+
+
+// DISPLAY MESSAGE
 
 function addMessage(text,type){
 
@@ -234,15 +356,22 @@ chatbox.scrollTop=chatbox.scrollHeight;
 
 }
 
+
+// ADMIN LOGIN
+
 function loginAdmin(){
 
-const password=document.getElementById("adminPassword").value;
+const password=
+document.getElementById("adminPassword").value;
 
 if(password==="1234"){
 
 document.getElementById("adminArea").style.display="block";
 
-document.getElementById("adminMessage").textContent="Admin Login Successful!";
+document.getElementById("adminPassword").value="";
+
+document.getElementById("adminMessage").textContent=
+"Admin Login Successful!";
 
 }else{
 
@@ -252,11 +381,16 @@ alert("ভুল Password!");
 
 }
 
+
+// ADD FAQ
+
 function addFAQ(){
 
-const question=document.getElementById("newQuestion").value.trim();
+const question=
+document.getElementById("newQuestion").value.trim();
 
-const answer=document.getElementById("newAnswer").value.trim();
+const answer=
+document.getElementById("newAnswer").value.trim();
 
 if(!question || !answer){
 
@@ -274,15 +408,108 @@ a:answer
 
 });
 
-localStorage.setItem("brightFAQs",JSON.stringify(faqs));
+saveData();
 
 document.getElementById("newQuestion").value="";
 
 document.getElementById("newAnswer").value="";
 
-document.getElementById("adminMessage").textContent="নতুন FAQ সফলভাবে যোগ হয়েছে!";
+document.getElementById("adminMessage").textContent=
+"নতুন FAQ সফলভাবে যোগ হয়েছে!";
 
 }
+
+
+// VIEW CUSTOMER QUESTIONS
+
+function showQueries(){
+
+const list=document.getElementById("queryList");
+
+const stats=document.getElementById("queryStats");
+
+list.innerHTML="";
+
+stats.textContent=
+"মোট Customer Questions: "+queries.length;
+
+if(queries.length===0){
+
+list.textContent="এখনও কোনো প্রশ্ন সংরক্ষিত হয়নি।";
+
+return;
+
+}
+
+queries.forEach((item,index)=>{
+
+const card=document.createElement("div");
+
+card.className="query";
+
+const q=document.createElement("p");
+
+q.textContent="প্রশ্ন: "+item.question;
+
+const a=document.createElement("p");
+
+a.textContent="AI Answer: "+item.answer;
+
+const time=document.createElement("p");
+
+time.className="small";
+
+time.textContent="তারিখ: "+
+new Date(item.time).toLocaleString("bn-IN");
+
+const btn=document.createElement("button");
+
+btn.className="delete";
+
+btn.textContent="Delete";
+
+btn.onclick=()=>deleteQuery(item.id);
+
+card.append(q,a,time,btn);
+
+list.appendChild(card);
+
+});
+
+}
+
+
+// DELETE ONE QUESTION
+
+function deleteQuery(id){
+
+if(!confirm("এই প্রশ্নটি মুছে ফেলতে চান?"))return;
+
+queries=queries.filter(item=>item.id!==id);
+
+saveData();
+
+showQueries();
+
+}
+
+
+// DELETE ALL QUESTIONS
+
+function clearQueries(){
+
+if(!confirm("সব Customer Questions মুছে ফেলতে চান?"))return;
+
+queries=[];
+
+saveData();
+
+showQueries();
+
+}
+
+
+// ADMIN LOGOUT
 
 function logoutAdmin(){
 
