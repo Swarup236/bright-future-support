@@ -112,26 +112,49 @@ const faqs = [
 {q:["hello","hi","হ্যালো","নমস্কার"],a:"নমস্কার! Bright Future Coaching Center-এ আপনাকে স্বাগতম। কী জানতে চান?"}
 ];
 
+let lastTopic = "";
+
 function sendMessage(){
  const input=document.getElementById("question");
  const question=input.value.trim();
  if(!question)return;
+
  const chat=document.getElementById("chat");
+ const q=question.toLowerCase();
 
  chat.innerHTML += `<div class="msg user">${escapeHTML(question)}</div>`;
 
- const found=faqs.find(item =>
- item.q.some(word=>question.toLowerCase().includes(word))
- );
+ let answer="";
 
- const answer=found ? found.a :
- "দুঃখিত, এই প্রশ্নের উত্তর আমার কাছে নেই। অনুগ্রহ করে কোচিং সেন্টারের অফিসে যোগাযোগ করুন।";
+ if(q.includes("গণিত") || q.includes("math")){
+   lastTopic="math";
+   answer="গণিতের মাসিক ফি ₹৮০০।";
+ }
+ else if(q.includes("ইংরেজি") || q.includes("ইংরাজি") || q.includes("english")){
+   lastTopic="english";
+   answer="ইংরেজির মাসিক ফি ₹৭০০।";
+ }
+ else if(q.includes("বিজ্ঞান") || q.includes("বিজ্ঞানের") || q.includes("science")){
+   lastTopic="science";
+   answer="বিজ্ঞানের মাসিক ফি ₹৯০০।";
+ }
+ else if(q.includes("আর") && lastTopic){
+   answer="আমাদের মাসিক ফি: গণিত ₹৮০০, ইংরেজি ₹৭০০ এবং বিজ্ঞান ₹৯০০।";
+ }
+ else {
+   const found=faqs.find(item =>
+     item.q.some(word=>q.includes(word.toLowerCase()))
+   );
 
- chat.innerHTML += `<div class="msg bot">${answer}</div>`;
+   answer=found ? found.a :
+   "দুঃখিত, এই প্রশ্নের উত্তর আমার কাছে নেই। অনুগ্রহ করে অফিসে যোগাযোগ করুন।";
+ }
+
+ chat.innerHTML += `<div class="msg bot">${escapeHTML(answer)}</div>`;
+
  input.value="";
  chat.scrollTop=chat.scrollHeight;
 }
-  
 
 function escapeHTML(text){
  const div=document.createElement("div");
