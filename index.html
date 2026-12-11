@@ -4,163 +4,295 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bright Future AI Support</title>
+
 <style>
-body {
-  font-family: Arial, sans-serif;
-  background: #eef2ff;
-  margin: 0;
-  padding: 20px;
+*{box-sizing:border-box}
+
+body{
+font-family:Arial,sans-serif;
+background:#eef2ff;
+margin:0;
+padding:15px;
 }
-.container {
-  max-width: 500px;
-  margin: 30px auto;
-  background: white;
-  padding: 20px;
-  border-radius: 15px;
-  box-shadow: 0 4px 15px #ccc;
+
+.container{
+max-width:600px;
+margin:20px auto;
+background:white;
+padding:20px;
+border-radius:15px;
+box-shadow:0 4px 15px #0002;
 }
-h2 {
-  text-align: center;
-  color: #243b80;
+
+h2{text-align:center;color:#263b80}
+
+#chatbox{
+height:350px;
+overflow-y:auto;
+border:1px solid #ddd;
+padding:12px;
+border-radius:10px;
+margin-bottom:12px;
 }
-#chat {
-  height: 300px;
-  overflow-y: auto;
-  border: 1px solid #ddd;
-  padding: 10px;
-  border-radius: 10px;
-  margin-bottom: 15px;
+
+.message{
+padding:10px;
+margin:8px 0;
+border-radius:10px;
+line-height:1.5;
 }
-.msg {
-  padding: 10px;
-  margin: 8px 0;
-  border-radius: 8px;
+
+.user{
+background:#dbeafe;
+text-align:right;
 }
-.bot {
-  background: #e0e7ff;
+
+.bot{
+background:#dcfce7;
 }
-.user {
-  background: #dcfce7;
-  text-align: right;
+
+input{
+width:100%;
+padding:13px;
+margin:6px 0;
+border:1px solid #ccc;
+border-radius:8px;
+font-size:16px;
 }
-input {
-  width: 70%;
-  padding: 12px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
+
+button{
+width:100%;
+padding:13px;
+margin:5px 0;
+background:#263b80;
+color:white;
+border:none;
+border-radius:8px;
+font-size:16px;
+cursor:pointer;
 }
-button {
-  padding: 12px;
-  background: #243b80;
-  color: white;
-  border: none;
-  border-radius: 8px;
+
+.admin{
+background:#f1f5f9;
+padding:15px;
+border-radius:10px;
+margin-top:25px;
 }
+
+hr{margin:25px 0}
 </style>
 </head>
+
 <body>
+
 <div class="container">
-<h2>Bright Future AI Support</h2>
-<p>স্বাগতম! আপনার প্রশ্ন লিখুন।</p>
-<div id="chat">
-<div class="msg bot">নমস্কার! Bright Future Coaching Center-এ আপনাকে স্বাগতম। কী জানতে চান?</div>
+
+<h2>🎓 Bright Future Coaching Center</h2>
+<p style="text-align:center">
+Welcome! আমাদের AI Customer Support-এ স্বাগতম।
+</p>
+
+<div id="chatbox">
+<div class="message bot">
+নমস্কার! আমি Bright Future-এর AI Assistant।
+আপনার কী জানতে ইচ্ছা করছে?
 </div>
-<input id="question" placeholder="আপনার প্রশ্ন লিখুন...">
-<button onclick="sendMessage()">Send</button>
+</div>
+
+<input id="userInput"
+placeholder="আপনার প্রশ্ন লিখুন..."
+onkeydown="if(event.key==='Enter') sendMessage()">
+
+<button onclick="sendMessage()">Send Message</button>
+
+<hr>
+
+<div class="admin">
+
+<h3>🔐 Admin Panel</h3>
+
+<input id="adminPassword"
+type="password"
+placeholder="Admin Password">
+
+<button onclick="loginAdmin()">Admin Login</button>
+
+<div id="adminArea" style="display:none">
+
+<h3>নতুন FAQ যোগ করুন</h3>
+
+<input id="newQuestion"
+placeholder="Question">
+
+<input id="newAnswer"
+placeholder="Answer">
+
+<button onclick="addFAQ()">Add FAQ</button>
+
+<button onclick="logoutAdmin()">Logout</button>
+
+<p id="adminMessage"></p>
+
+</div>
+</div>
 </div>
 
 <script>
-const faqs = [
-{q:["ভর্তি","admission","ভর্তি হতে চাই"],a:"Bright Future Coaching Center-এ ভর্তি চলছে। ভর্তি হতে অফিসে যোগাযোগ করুন।"},
 
-{q:["ফি","বেতন","fees","course fee"],a:"মাসিক ফি: গণিত ₹৮০০, ইংরেজি ₹৭০০, বিজ্ঞান ₹৯০০ এবং কম্বাইন্ড কোর্স ₹১৫০০। এগুলো ডেমোর নমুনা ফি।"},
+const defaultFAQs = [
 
-{q:["সময়","ক্লাস","timing","class time"],a:"আমাদের ক্লাস সকাল ৮টা থেকে বিকেল ৪টা পর্যন্ত বিভিন্ন ব্যাচে হয়।"},
+{q:["ভর্তি","admission","ভর্তি হতে চাই"],
+a:"Bright Future Coaching Center-এ ভর্তি চলছে। ভর্তি হতে অফিসে যোগাযোগ করুন।"},
 
-{q:["কোর্স","course","subjects","কোন কোন বিষয়","কি কি বিষয়","কী কী বিষয়","পড়ানো হয়","বিষয় পড়ানো"],a:"আমাদের এখানে গণিত, ইংরেজি, বিজ্ঞানসহ বিভিন্ন বিষয় পড়ানো হয়।"},
+{q:["ফি","বেতন","fees","course fee"],
+a:"মাসিক ফি: গণিত ₹৮০০, ইংরেজি ₹৭০০, বিজ্ঞান ₹৯০০ এবং কম্বাইন্ড কোর্স ₹১৫০০। এগুলো ডেমোর নমুনা ফি।"},
 
-{q:["ঠিকানা","location","address"],a:"Bright Future Coaching Center, কলকাতা।"},
+{q:["সময়","ক্লাস","timing","class time"],
+a:"আমাদের ক্লাস সকাল ৮টা থেকে বিকেল ৪টা পর্যন্ত বিভিন্ন ব্যাচে হয়।"},
 
-{q:["ধন্যবাদ","thanks","thank you"],a:"আপনাকেও ধন্যবাদ! আবার প্রশ্ন করতে পারেন।"},
+{q:["কোর্স","course","subjects","কোন কোন বিষয়","কি কি বিষয়","কী কী বিষয়","পড়ানো হয়","বিষয় পড়ানো"],
+a:"আমাদের এখানে গণিত, ইংরেজি, বিজ্ঞানসহ বিভিন্ন বিষয় পড়ানো হয়।"},
 
-{q:["শিক্ষক","teacher","teachers"],a:"আমাদের কোচিং সেন্টারে অভিজ্ঞ শিক্ষকরা পড়ান।"},
+{q:["ঠিকানা","location","address"],
+a:"Bright Future Coaching Center, কলকাতা।"},
 
-{q:["পরীক্ষা","exam","test"],a:"শিক্ষার্থীদের অগ্রগতি যাচাই করতে নিয়মিত পরীক্ষা নেওয়া হয়।"},
+{q:["ধন্যবাদ","thanks","thank you"],
+a:"আপনাকেও ধন্যবাদ! আবার প্রশ্ন করতে পারেন।"},
 
-{q:["অনলাইন ক্লাস","online class"],a:"অনলাইন ক্লাসের সুবিধা সম্পর্কে জানতে অফিসে যোগাযোগ করুন।"},
+{q:["শিক্ষক","teacher","teachers"],
+a:"আমাদের কোচিং সেন্টারে অভিজ্ঞ শিক্ষকরা পড়ান।"},
 
-{q:["অফলাইন ক্লাস","offline class"],a:"আমাদের কোচিং সেন্টারে সরাসরি ক্লাসের ব্যবস্থা রয়েছে।"},
+{q:["পরীক্ষা","exam","test"],
+a:"শিক্ষার্থীদের অগ্রগতি যাচাই করতে নিয়মিত পরীক্ষা নেওয়া হয়।"},
 
-{q:["ছুটি","holiday"],a:"ছুটির সময়সূচি কোচিং সেন্টারের নোটিশ অনুযায়ী জানানো হয়।"},
+{q:["অনলাইন ক্লাস","online class"],
+a:"অনলাইন ক্লাসের সুবিধা সম্পর্কে জানতে অফিসে যোগাযোগ করুন।"},
 
-{q:["যোগাযোগ","contact","phone"],a:"যোগাযোগের জন্য Bright Future Coaching Center-এর অফিসে আসুন।"},
+{q:["অফলাইন ক্লাস","offline class"],
+a:"আমাদের কোচিং সেন্টারে সরাসরি ক্লাসের ব্যবস্থা রয়েছে।"},
 
-{q:["কোন ক্লাস","class"],a:"কোন কোন শ্রেণিতে ভর্তি নেওয়া হয়, তা জানতে অফিসে যোগাযোগ করুন।"},
+{q:["ছুটি","holiday"],
+a:"ছুটির সময়সূচি কোচিং সেন্টারের নোটিশ অনুযায়ী জানানো হয়।"},
 
-{q:["বই","books","study material"],a:"পড়াশোনার প্রয়োজনীয় বই ও স্টাডি ম্যাটেরিয়াল সম্পর্কে অফিসে জানতে পারবেন।"},
+{q:["যোগাযোগ","contact","phone"],
+a:"যোগাযোগের জন্য Bright Future Coaching Center-এর অফিসে আসুন।"}
 
-{q:["ব্যাচ","batch"],a:"শিক্ষার্থীদের জন্য বিভিন্ন সময়ে ব্যাচের ব্যবস্থা রয়েছে।"},
-
-{q:["নতুন ভর্তি","new admission"],a:"নতুন ভর্তির জন্য অফিসে যোগাযোগ করুন।"},
-
-{q:["সার্টিফিকেট","certificate"],a:"সার্টিফিকেট সংক্রান্ত তথ্যের জন্য অফিসে যোগাযোগ করুন।"},
-
-{q:["অভিভাবক","parents"],a:"শিক্ষার্থীদের অগ্রগতি সম্পর্কে অভিভাবকরা কোচিং সেন্টারে যোগাযোগ করতে পারেন।"},
-
-{q:["ক্লাস মিস","missed class"],a:"কোনো ক্লাস মিস হলে শিক্ষক বা অফিসের সঙ্গে যোগাযোগ করুন।"},
-
-{q:["hello","hi","হ্যালো","নমস্কার"],a:"নমস্কার! Bright Future Coaching Center-এ আপনাকে স্বাগতম। কী জানতে চান?"}
 ];
 
-let lastTopic = "";
+let faqs = JSON.parse(
+localStorage.getItem("brightFAQs")
+) || defaultFAQs;
+
+function normalize(text){
+return text.toLowerCase().trim();
+}
 
 function sendMessage(){
- const input=document.getElementById("question");
- const question=input.value.trim();
- if(!question)return;
 
- const chat=document.getElementById("chat");
- const q=question.toLowerCase();
+const input=document.getElementById("userInput");
+const question=input.value.trim();
 
- chat.innerHTML += `<div class="msg user">${escapeHTML(question)}</div>`;
+if(!question)return;
 
- let answer="";
+addMessage(question,"user");
 
- if(q.includes("গণিত") || q.includes("math")){
-   lastTopic="math";
-   answer="গণিতের মাসিক ফি ₹৮০০।";
- }
- else if(q.includes("ইংরেজি") || q.includes("ইংরাজি") || q.includes("english")){
-   lastTopic="english";
-   answer="ইংরেজির মাসিক ফি ₹৭০০।";
- }
- else if(q.includes("বিজ্ঞান") || q.includes("বিজ্ঞানের") || q.includes("science")){
-   lastTopic="science";
-   answer="বিজ্ঞানের মাসিক ফি ₹৯০০।";
- }
- else if(q.includes("আর") && lastTopic){
-   answer="আমাদের মাসিক ফি: গণিত ₹৮০০, ইংরেজি ₹৭০০ এবং বিজ্ঞান ₹৯০০।";
- }
- else {
-   const found=faqs.find(item =>
-     item.q.some(word=>q.includes(word.toLowerCase()))
-   );
+const normalized=normalize(question);
 
-   answer=found ? found.a :
-   "দুঃখিত, এই প্রশ্নের উত্তর আমার কাছে নেই। অনুগ্রহ করে অফিসে যোগাযোগ করুন।";
- }
+let answer="দুঃখিত! এই প্রশ্নের উত্তর আমার কাছে নেই। বিস্তারিত জানতে আমাদের অফিসে যোগাযোগ করুন।";
 
- chat.innerHTML += `<div class="msg bot">${escapeHTML(answer)}</div>`;
+for(let faq of faqs){
 
- input.value="";
- chat.scrollTop=chat.scrollHeight;
+if(faq.q.some(keyword =>
+normalized.includes(normalize(keyword))
+)){
+answer=faq.a;
+break;
 }
 
-function escapeHTML(text){
- const div=document.createElement("div");
- div.textContent=text;
- return div.innerHTML;
 }
+
+setTimeout(()=>{
+addMessage(answer,"bot");
+},300);
+
+input.value="";
+}
+
+function addMessage(text,type){
+
+const chatbox=document.getElementById("chatbox");
+
+const div=document.createElement("div");
+
+div.className="message "+type;
+
+div.textContent=text;
+
+chatbox.appendChild(div);
+
+chatbox.scrollTop=chatbox.scrollHeight;
+
+}
+
+function loginAdmin(){
+
+const password=document.getElementById("adminPassword").value;
+
+if(password==="1234"){
+
+document.getElementById("adminArea").style.display="block";
+
+document.getElementById("adminMessage").textContent="Admin Login Successful!";
+
+}else{
+
+alert("ভুল Password!");
+
+}
+
+}
+
+function addFAQ(){
+
+const question=document.getElementById("newQuestion").value.trim();
+
+const answer=document.getElementById("newAnswer").value.trim();
+
+if(!question || !answer){
+
+alert("Question এবং Answer দুটোই লিখুন!");
+
+return;
+
+}
+
+faqs.push({
+
+q:[question],
+
+a:answer
+
+});
+
+localStorage.setItem("brightFAQs",JSON.stringify(faqs));
+
+document.getElementById("newQuestion").value="";
+
+document.getElementById("newAnswer").value="";
+
+document.getElementById("adminMessage").textContent="নতুন FAQ সফলভাবে যোগ হয়েছে!";
+
+}
+
+function logoutAdmin(){
+
+document.getElementById("adminArea").style.display="none";
+
+document.getElementById("adminPassword").value="";
+
+}
+
 </script>
+
 </body>
 </html>
