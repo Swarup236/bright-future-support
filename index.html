@@ -179,8 +179,22 @@ View Customer Questions
 
 <div id="queryList"></div>
 
-<button class="delete" onclick="clearQueries()">
-Delete All Questions
+<button class="delete" onclick="">
+Delete All Questionsfunction clearQueries(){
+
+if(!confirm("সব Customer Questions মুছে ফেলতে চান?")) return;
+
+queries = [];
+
+localStorage.removeItem("brightQueries");
+
+saveData();
+
+showQueries();
+
+alert("সব Customer Questions সফলভাবে মুছে ফেলা হয়েছে!");
+
+}
 </button>
 
 <button onclick="logoutAdmin()">
