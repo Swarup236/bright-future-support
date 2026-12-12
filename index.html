@@ -168,7 +168,9 @@ Add FAQ
 <hr>
 
 <h3>📊 Customer Query Dashboard</h3>
-
+<button onclick="downloadCSV()" style="background:#16a34a;color:white;padding:12px 18px;border:0;border-radius:6px;margin:10px 0;">
+📥 Download Customer Questions (CSV)
+</button>
 <button onclick="showQueries()">
 View Customer Questions
 </button>
@@ -520,6 +522,31 @@ document.getElementById("adminPassword").value="";
 }
 
 </script>
+<script>
+function downloadCSV() {
+  let questions = JSON.parse(localStorage.getItem("customerQuestions") || "[]");
 
+  if (questions.length === 0) {
+    alert("No customer questions available!");
+    return;
+  }
+
+  let csv = "Question,AI Answer,Date\n";
+
+  questions.forEach(item => {
+    csv += `"${item.question}","${item.answer}","${item.date}"\n`;
+  });
+
+  let blob = new Blob(["\uFEFF" + csv], {
+    type: "text/csv;charset=utf-8;"
+  });
+
+  let link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "Customer_Questions.csv";
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+</script>
 </body>
 </html>
