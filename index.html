@@ -524,7 +524,7 @@ document.getElementById("adminPassword").value="";
 </script>
 <script>
 function downloadCSV() {
-  let questions = JSON.parse(localStorage.getItem("customerQuestions") || "[]");
+  let questions = JSON.parse(localStorage.getItem("brightQueries") || "[]");
 
   if (questions.length === 0) {
     alert("No customer questions available!");
