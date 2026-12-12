@@ -7,98 +7,113 @@
 <title>Bright Future AI Support</title>
 
 <style>
-*{box-sizing:border-box}
-
-body{
-font-family:Arial,sans-serif;
-background:#eef2ff;
-margin:0;
-padding:15px;
+* {
+  box-sizing: border-box;
 }
 
-.container{
-max-width:650px;
-margin:15px auto;
-background:white;
-padding:20px;
-border-radius:15px;
-box-shadow:0 4px 15px #0002;
+body {
+  font-family: Arial, sans-serif;
+  background: #eef2ff;
+  margin: 0;
+  padding: 15px;
 }
 
-h2,h3{
-text-align:center;
-color:#263b80;
+.container {
+  max-width: 650px;
+  margin: 15px auto;
+  background: white;
+  padding: 20px;
+  border-radius: 15px;
+  box-shadow: 0 4px 15px #0002;
 }
 
-#chatbox{
-height:350px;
-overflow-y:auto;
-border:1px solid #ddd;
-padding:12px;
-border-radius:10px;
-margin-bottom:12px;
+h2, h3 {
+  text-align: center;
+  color: #263b80;
 }
 
-.message{
-padding:10px;
-margin:8px 0;
-border-radius:10px;
-line-height:1.6;
+#chatbox {
+  height: 350px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  padding: 12px;
+  border-radius: 10px;
+  margin-bottom: 12px;
 }
 
-.user{background:#dbeafe}
-.bot{background:#dcfce7}
-
-input{
-width:100%;
-padding:13px;
-margin:6px 0;
-border:1px solid #ccc;
-border-radius:8px;
-font-size:16px;
+.message {
+  padding: 10px;
+  margin: 8px 0;
+  border-radius: 10px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
-button{
-width:100%;
-padding:12px;
-margin:5px 0;
-background:#263b80;
-color:white;
-border:none;
-border-radius:8px;
-font-size:15px;
-cursor:pointer;
+.user {
+  background: #dbeafe;
 }
 
-button:active{opacity:.8}
-
-.admin{
-background:#f1f5f9;
-padding:15px;
-border-radius:10px;
-margin-top:25px;
+.bot {
+  background: #dcfce7;
 }
 
-.query{
-background:white;
-padding:12px;
-border-radius:8px;
-margin:10px 0;
-border:1px solid #ddd;
-overflow-wrap:anywhere;
+input {
+  width: 100%;
+  padding: 13px;
+  margin: 6px 0;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 16px;
 }
 
-.delete{
-background:#dc2626;
+button {
+  width: 100%;
+  padding: 12px;
+  margin: 5px 0;
+  background: #263b80;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  cursor: pointer;
 }
 
-.small{
-font-size:12px;
-color:#666;
+button:active {
+  opacity: .8;
 }
 
-hr{margin:25px 0}
+.admin {
+  background: #f1f5f9;
+  padding: 15px;
+  border-radius: 10px;
+  margin-top: 25px;
+}
 
+.query {
+  background: white;
+  padding: 12px;
+  border-radius: 8px;
+  margin: 10px 0;
+  border: 1px solid #ddd;
+  overflow-wrap: anywhere;
+}
+
+.delete {
+  background: #dc2626;
+}
+
+.download {
+  background: #16a34a;
+}
+
+.small {
+  font-size: 12px;
+  color: #666;
+}
+
+hr {
+  margin: 25px 0;
+}
 </style>
 </head>
 
@@ -113,18 +128,16 @@ Welcome! আমাদের AI Customer Support-এ স্বাগতম।
 </p>
 
 <div id="chatbox">
-
 <div class="message bot">
 নমস্কার! আমি Bright Future-এর AI Assistant।
 আপনার কী জানতে ইচ্ছা করছে?
 </div>
-
 </div>
 
 <input
 id="userInput"
 placeholder="আপনার প্রশ্ন লিখুন..."
-onkeydown="if(event.key==='Enter')sendMessage()">
+onkeydown="if(event.key==='Enter') sendMessage()">
 
 <button onclick="sendMessage()">
 Send Message
@@ -153,11 +166,15 @@ Admin Login
 
 <input
 id="newQuestion"
-placeholder="Question">
+placeholder="Question / Keywords">
 
 <input
 id="newAnswer"
 placeholder="Answer">
+
+<p class="small">
+একাধিক Keyword কমা দিয়ে আলাদা করুন।
+</p>
 
 <button onclick="addFAQ()">
 Add FAQ
@@ -168,9 +185,11 @@ Add FAQ
 <hr>
 
 <h3>📊 Customer Query Dashboard</h3>
-<button onclick="downloadCSV()" style="background:#16a34a;color:white;padding:12px 18px;border:0;border-radius:6px;margin:10px 0;">
+
+<button class="download" onclick="downloadCSV()">
 📥 Download Customer Questions (CSV)
 </button>
+
 <button onclick="showQueries()">
 View Customer Questions
 </button>
@@ -179,22 +198,8 @@ View Customer Questions
 
 <div id="queryList"></div>
 
-<button class="delete" onclick="">
-Delete All Questionsfunction clearQueries(){
-
-if(!confirm("সব Customer Questions মুছে ফেলতে চান?")) return;
-
-queries = [];
-
-localStorage.removeItem("brightQueries");
-
-saveData();
-
-showQueries();
-
-alert("সব Customer Questions সফলভাবে মুছে ফেলা হয়েছে!");
-
-}
+<button class="delete" onclick="clearQueries()">
+Delete All Questions
 </button>
 
 <button onclick="logoutAdmin()">
@@ -207,98 +212,249 @@ Logout
 
 <script>
 
-// DEFAULT FAQ DATABASE
+// ==================================
+// 1. DEFAULT FAQ DATABASE
+// ==================================
 
-const defaultFAQs=[
-{q: ["ফি","বেতন","fees","course fee"],
-a:"মাসিক ফি: গণিত ₹৮০০, ইংরেজি ₹৭০০, বিজ্ঞান ₹৯০০ এবং কম্বাইন্ড কোর্স ₹১৫০০। এগুলো ডেমোর নমুনা ফি।"},
+const defaultFAQs = [
 
-{q:["গণিতের ফি","math fee","mathematics fee","math fees","গণিত","math"],
-a:"গণিতের মাসিক ফি ₹৮০০।"},
+{
+q: ["গণিতের ফি", "গণিতের বেতন",
+"math fee", "math fees",
+"mathematics fee", "mathematics fees"],
+a: "গণিতের মাসিক ফি ₹৮০০।"
+},
 
-{q:["ইংরেজির ফি","english fee","english fees","ইংরেজি","english"],
-a:"ইংরেজির মাসিক ফি ₹৭০০।"},
+{
+q: ["ইংরেজির ফি", "ইংরেজির বেতন",
+"english fee", "english fees",
+"english course fee"],
+a: "ইংরেজির মাসিক ফি ₹৭০০।"
+},
 
-{q:["বিজ্ঞানের ফি","science fee","science fees","বিজ্ঞান","science"],
-a:"বিজ্ঞানের মাসিক ফি ₹৯০০।"},
+{
+q: ["বিজ্ঞানের ফি", "বিজ্ঞানের বেতন",
+"science fee", "science fees",
+"science course fee"],
+a: "বিজ্ঞানের মাসিক ফি ₹৯০০।"
+},
+
+{
+q: ["কম্বাইন্ড কোর্স", "সব বিষয়ের ফি",
+"combined course", "all subject fee"],
+a: "কম্বাইন্ড কোর্সের মাসিক ফি ₹১৫০০।"
+},
+
+{
+q: ["মাসিক ফি", "কোর্স ফি",
+"course fee", "course fees", "total fee", "fees", "ফি"],
+a: "মাসিক ফি: গণিত ₹৮০০, ইংরেজি ₹৭০০, বিজ্ঞান ₹৯০০ এবং কম্বাইন্ড কোর্স ₹১৫০০। এগুলো ডেমোর নমুনা ফি।"
+},
+
+{
+q: ["লাইব্রেরি", "পাঠাগার", "library"],
+a: "হ্যাঁ, আমাদের কোচিং সেন্টারে শিক্ষার্থীদের জন্য লাইব্রেরির সুবিধা রয়েছে।"
+},
+
+{
+q: ["ক্লাসের সময়", "সময়সূচি",
+"class time", "class timing", "timing"],
+a: "ক্লাসের সময়সূচি জানতে আমাদের অফিসে যোগাযোগ করুন।"
+},
+
+{
+q: ["ভর্তি", "ভর্তির নিয়ম", "admission"],
+a: "ভর্তির জন্য আমাদের কোচিং সেন্টারের অফিসে যোগাযোগ করুন।"
+},
+
+{
+q: ["ঠিকানা", "কোথায়", "location", "address"],
+a: "Bright Future Coaching Center-এর ডেমো ঠিকানা। প্রকৃত ঠিকানা জানতে অফিসে যোগাযোগ করুন।"
+},
+
+{
+q: ["যোগাযোগ", "ফোন নম্বর", "contact", "phone number"],
+a: "যোগাযোগের নম্বর জানতে আমাদের অফিসে যোগাযোগ করুন।"
+}
+
+];
 
 
-// LOAD SAVED DATA
+// ==================================
+// 2. DATA STORAGE
+// ==================================
 
-function loadData(key,fallback){
+// Version 3-এর জন্য আলাদা Storage Key
+// পুরোনো Version-এর ডেটার সঙ্গে সংঘর্ষ এড়াতে।
 
-try{
-const data=localStorage.getItem(key);
+const FAQ_KEY = "brightFAQs_v3";
+const QUERY_KEY = "brightQueries_v3";
+
+function loadData(key, fallback) {
+
+try {
+
+const data = localStorage.getItem(key);
+
 return data ? JSON.parse(data) : fallback;
-}catch(error){
+
+} catch(error) {
+
+console.error("Load Error:", error);
+
 return fallback;
-}
 
 }
 
-let faqs=loadData("brightFAQs",defaultFAQs);
+}
 
-let queries=loadData("brightQueries",[]);
+let faqs = loadData(FAQ_KEY, defaultFAQs);
+
+let queries = loadData(QUERY_KEY, []);
+
+if (!Array.isArray(faqs)) {
+faqs = defaultFAQs;
+}
+
+if (!Array.isArray(queries)) {
+queries = [];
+}
 
 
-// SAVE DATA
+// ==================================
+// 3. SAVE DATA
+// ==================================
 
-function saveData(){
+function saveData() {
+
+try {
 
 localStorage.setItem(
-"brightFAQs",
+FAQ_KEY,
 JSON.stringify(faqs)
 );
 
 localStorage.setItem(
-"brightQueries",
+QUERY_KEY,
 JSON.stringify(queries)
 );
 
-}
+return true;
 
+} catch(error) {
 
-// CHAT SYSTEM
+console.error("Save Error:", error);
 
-function sendMessage(){
+alert("ডেটা সংরক্ষণ করা যায়নি। Browser Storage পরীক্ষা করুন।");
 
-const input=document.getElementById("userInput");
+return false;
 
-const question=input.value.trim();
-
-if(!question)return;
-
-addMessage(question,"user");
-
-const normalized=question.toLowerCase();
-
-let answer="দুঃখিত! এই প্রশ্নের উত্তর আমার কাছে নেই। বিস্তারিত জানতে আমাদের অফিসে যোগাযোগ করুন।";
-
-for(let faq of faqs){
-
-const matched=faq.q.some(keyword=>
-normalized.includes(keyword.toLowerCase())
-);
-
-if(matched){
-answer=faq.a;
-break;
 }
 
 }
 
 
-// SAVE CUSTOMER QUESTION
+// ==================================
+// 4. TEXT NORMALIZATION
+// ==================================
 
-const record={
+function normalizeText(text) {
 
-id:Date.now().toString()+"-"+Math.random(),
+return String(text || "")
+.toLowerCase()
+.replace(/[?!.,।:;'"()]/g, "")
+.replace(/\s+/g, " ")
+.trim();
 
-question:question,
+}
 
-answer:answer,
 
-time:new Date().toISOString()
+// ==================================
+// 5. SMART FAQ MATCHING
+// ==================================
+
+function findAnswer(question) {
+
+const normalized = normalizeText(question);
+
+let bestAnswer = null;
+let bestScore = 0;
+
+for (const faq of faqs) {
+
+if (!faq || !Array.isArray(faq.q)) {
+continue;
+}
+
+for (const keyword of faq.q) {
+
+const key = normalizeText(keyword);
+
+if (!key) continue;
+
+let score = 0;
+
+if (normalized === key) {
+
+score = 10000 + key.length;
+
+} else if (normalized.includes(key)) {
+
+score = 100 + key.length;
+
+}
+
+if (score > bestScore) {
+
+bestScore = score;
+bestAnswer = faq.a;
+
+}
+
+}
+
+}
+
+if (bestAnswer) {
+return bestAnswer;
+}
+
+return "দুঃখিত! এই প্রশ্নের উত্তর আমার কাছে নেই। বিস্তারিত জানতে আমাদের অফিসে যোগাযোগ করুন।";
+
+}
+
+
+// ==================================
+// 6. SEND MESSAGE
+// ==================================
+
+function sendMessage() {
+
+const input = document.getElementById("userInput");
+
+const question = input.value.trim();
+
+if (!question) {
+return;
+}
+
+addMessage(question, "user");
+
+input.value = "";
+
+const answer = findAnswer(question);
+
+addMessage(answer, "bot");
+
+const record = {
+
+id: Date.now().toString() + "-" + Math.random(),
+
+question: question,
+
+answer: answer,
+
+time: new Date().toISOString()
 
 };
 
@@ -306,51 +462,51 @@ queries.unshift(record);
 
 saveData();
 
-input.value="";
-
-setTimeout(()=>{
-addMessage(answer,"bot");
-},300);
-
 }
 
 
-// DISPLAY MESSAGE
+// ==================================
+// 7. DISPLAY MESSAGE
+// ==================================
 
-function addMessage(text,type){
+function addMessage(text, type) {
 
-const chatbox=document.getElementById("chatbox");
+const chatbox = document.getElementById("chatbox");
 
-const div=document.createElement("div");
+const div = document.createElement("div");
 
-div.className="message "+type;
+div.className = "message " + type;
 
-div.textContent=text;
+div.textContent = text;
 
 chatbox.appendChild(div);
 
-chatbox.scrollTop=chatbox.scrollHeight;
+chatbox.scrollTop = chatbox.scrollHeight;
 
 }
 
 
-// ADMIN LOGIN
+// ==================================
+// 8. ADMIN LOGIN
+// ==================================
 
-function loginAdmin(){
+function loginAdmin() {
 
-const password=
+const password =
 document.getElementById("adminPassword").value;
 
-if(password==="1234"){
+if (password === "1234") {
 
-document.getElementById("adminArea").style.display="block";
+document.getElementById("adminArea").style.display = "block";
 
-document.getElementById("adminPassword").value="";
+document.getElementById("adminPassword").value = "";
 
-document.getElementById("adminMessage").textContent=
+document.getElementById("adminMessage").textContent =
 "Admin Login Successful!";
 
-}else{
+showQueries();
+
+} else {
 
 alert("ভুল Password!");
 
@@ -359,17 +515,19 @@ alert("ভুল Password!");
 }
 
 
-// ADD FAQ
+// ==================================
+// 9. ADD NEW FAQ
+// ==================================
 
-function addFAQ(){
+function addFAQ() {
 
-const question=
+const question =
 document.getElementById("newQuestion").value.trim();
 
-const answer=
+const answer =
 document.getElementById("newAnswer").value.trim();
 
-if(!question || !answer){
+if (!question || !answer) {
 
 alert("Question এবং Answer দুটোই লিখুন!");
 
@@ -377,77 +535,96 @@ return;
 
 }
 
-faqs.push({
+const keywords = question
+.split(",")
+.map(item => item.trim())
+.filter(item => item.length > 0);
 
-q:[question],
+const newFAQ = {
+q: keywords,
+a: answer
+};
 
-a:answer
+faqs.unshift(newFAQ);
 
-});
+if (!saveData()) {
 
-saveData();
-
-document.getElementById("newQuestion").value="";
-
-document.getElementById("newAnswer").value="";
-
-document.getElementById("adminMessage").textContent=
-"নতুন FAQ সফলভাবে যোগ হয়েছে!";
-
-}
-
-
-// VIEW CUSTOMER QUESTIONS
-
-function showQueries(){
-
-const list=document.getElementById("queryList");
-
-const stats=document.getElementById("queryStats");
-
-list.innerHTML="";
-
-stats.textContent=
-"মোট Customer Questions: "+queries.length;
-
-if(queries.length===0){
-
-list.textContent="এখনও কোনো প্রশ্ন সংরক্ষিত হয়নি।";
+faqs.shift();
 
 return;
 
 }
 
-queries.forEach((item,index)=>{
+document.getElementById("newQuestion").value = "";
 
-const card=document.createElement("div");
+document.getElementById("newAnswer").value = "";
 
-card.className="query";
+document.getElementById("adminMessage").textContent =
+"নতুন FAQ সফলভাবে যোগ হয়েছে!";
 
-const q=document.createElement("p");
+}
 
-q.textContent="প্রশ্ন: "+item.question;
 
-const a=document.createElement("p");
+// ==================================
+// 10. SHOW CUSTOMER QUESTIONS
+// ==================================
 
-a.textContent="AI Answer: "+item.answer;
+function showQueries() {
 
-const time=document.createElement("p");
+const list = document.getElementById("queryList");
 
-time.className="small";
+const stats = document.getElementById("queryStats");
 
-time.textContent="তারিখ: "+
-new Date(item.time).toLocaleString("bn-IN");
+list.innerHTML = "";
 
-const btn=document.createElement("button");
+stats.textContent =
+"মোট Customer Questions: " + queries.length;
 
-btn.className="delete";
+if (queries.length === 0) {
 
-btn.textContent="Delete";
+list.textContent =
+"এখনও কোনো প্রশ্ন সংরক্ষিত হয়নি।";
 
-btn.onclick=()=>deleteQuery(item.id);
+return;
 
-card.append(q,a,time,btn);
+}
+
+queries.forEach(item => {
+
+const card = document.createElement("div");
+
+card.className = "query";
+
+const q = document.createElement("p");
+
+q.textContent = "প্রশ্ন: " + item.question;
+
+const a = document.createElement("p");
+
+a.textContent = "AI Answer: " + item.answer;
+
+const time = document.createElement("p");
+
+time.className = "small";
+
+const date = new Date(item.time);
+
+time.textContent = "তারিখ: " +
+(isNaN(date.getTime()) ? "অজানা" : date.toLocaleString("bn-IN"));
+
+const btn = document.createElement("button");
+
+btn.className = "delete";
+
+btn.textContent = "Delete";
+
+btn.onclick = function() {
+
+deleteQuery(item.id);
+
+};
+
+card.append(q, a, time, btn);
 
 list.appendChild(card);
 
@@ -456,90 +633,142 @@ list.appendChild(card);
 }
 
 
-// DELETE ONE QUESTION
+// ==================================
+// 11. DELETE ONE QUESTION
+// ==================================
 
-function deleteQuery(id){
+function deleteQuery(id) {
 
-if(!confirm("এই প্রশ্নটি মুছে ফেলতে চান?"))return;
+if (!confirm("এই প্রশ্নটি মুছে ফেলতে চান?")) {
+return;
+}
 
-queries=queries.filter(item=>item.id!==id);
+const oldQueries = queries;
 
-saveData();
+queries = queries.filter(item => item.id !== id);
+
+if (!saveData()) {
+
+queries = oldQueries;
+
+return;
+
+}
 
 showQueries();
 
 }
 
 
-// DELETE ALL QUESTIONS
+// ==================================
+// 12. DELETE ALL QUESTIONS
+// ==================================
 
-function clearQueries(){
+function clearQueries() {
 
-if(!confirm("সব Customer Questions মুছে ফেলতে চান?"))return;
+if (!confirm("সব Customer Questions মুছে ফেলতে চান?")) {
+return;
+}
 
-queries=[];
+const oldQueries = queries;
 
-saveData();
+queries = [];
+
+if (!saveData()) {
+
+queries = oldQueries;
+
+return;
+
+}
 
 showQueries();
 
-}
-
-
-// ADMIN LOGOUT
-
-function logoutAdmin(){
-
-document.getElementById("adminArea").style.display="none";
-
-document.getElementById("adminPassword").value="";
+alert("সব Customer Questions মুছে ফেলা হয়েছে!");
 
 }
 
-</script>
-<script>
+
+// ==================================
+// 13. CSV DOWNLOAD
+// ==================================
+
 function downloadCSV() {
 
 if (queries.length === 0) {
+
 alert("No customer questions available!");
+
 return;
+
+}
+
+function csvCell(value) {
+
+let text = String(value ?? "");
+
+if (/^[=+\-@\t\r]/.test(text)) {
+text = "'" + text;
+}
+
+return '"' + text.replace(/"/g, '""') + '"';
+
 }
 
 let csv = "Question,AI Answer,Date\n";
 
 queries.forEach(item => {
 
-let question = item.question || "";
-let answer = item.answer || "";
-
-let date = item.date || (
-item.time
+const date = item.time
 ? new Date(item.time).toLocaleString("en-IN")
-: "Date unavailable"
-);
+: "Date unavailable";
 
 csv +=
-'"' + question.replace(/"/g,'""') + '",' +
-'"' + answer.replace(/"/g,'""') + '",' +
-'"' + date + '"\n';
+csvCell(item.question) + "," +
+csvCell(item.answer) + "," +
+csvCell(date) + "\n";
 
 });
 
-let blob = new Blob(["\uFEFF" + csv], {
-type: "text/csv;charset=utf-8;"
-});
+const blob = new Blob(
+["\uFEFF" + csv],
+{type: "text/csv;charset=utf-8;"}
+);
 
-let link = document.createElement("a");
+const url = URL.createObjectURL(blob);
 
-link.href = URL.createObjectURL(blob);
+const link = document.createElement("a");
+
+link.href = url;
 
 link.download = "Customer_Questions.csv";
 
+document.body.appendChild(link);
+
 link.click();
 
-URL.revokeObjectURL(link.href);
+link.remove();
+
+setTimeout(() => {
+URL.revokeObjectURL(url);
+}, 1000);
 
 }
+
+
+// ==================================
+// 14. ADMIN LOGOUT
+// ==================================
+
+function logoutAdmin() {
+
+document.getElementById("adminArea").style.display = "none";
+
+document.getElementById("adminPassword").value = "";
+
+}
+
 </script>
+
 </body>
 </html>
