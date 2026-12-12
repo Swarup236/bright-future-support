@@ -538,28 +538,46 @@ document.getElementById("adminPassword").value="";
 </script>
 <script>
 function downloadCSV() {
-  let questions = queries;
 
-  if (questions.length === 0) {
-    alert("No customer questions available!");
-    return;
-  }
+if (queries.length === 0) {
+alert("No customer questions available!");
+return;
+}
 
-  let csv = "Question,AI Answer,Date\n";
+let csv = "Question,AI Answer,Date\n";
 
-  questions.forEach(item => {
-    csv += `"${item.question}","${item.answer}","${item.date}"\n`;
-  });
+queries.forEach(item => {
 
-  let blob = new Blob(["\uFEFF" + csv], {
-    type: "text/csv;charset=utf-8;"
-  });
+let question = item.question || "";
+let answer = item.answer || "";
 
-  let link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = "Customer_Questions.csv";
-  link.click();
-  URL.revokeObjectURL(link.href);
+let date = item.date || (
+item.time
+? new Date(item.time).toLocaleString("en-IN")
+: "Date unavailable"
+);
+
+csv +=
+'"' + question.replace(/"/g,'""') + '",' +
+'"' + answer.replace(/"/g,'""') + '",' +
+'"' + date + '"\n';
+
+});
+
+let blob = new Blob(["\uFEFF" + csv], {
+type: "text/csv;charset=utf-8;"
+});
+
+let link = document.createElement("a");
+
+link.href = URL.createObjectURL(blob);
+
+link.download = "Customer_Questions.csv";
+
+link.click();
+
+URL.revokeObjectURL(link.href);
+
 }
 </script>
 </body>
