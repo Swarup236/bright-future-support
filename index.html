@@ -769,6 +769,43 @@ document.getElementById("adminPassword").value = "";
 }
 
 </script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCq6RmZazaIxNnMZIGG02yMheeRr9ZXbOc",
+  authDomain: "bright-future-esupport.firebaseapp.com",
+  projectId: "bright-future-esupport",
+  storageBucket: "bright-future-esupport.firebasestorage.app",
+  messagingSenderId: "293057636296",
+  appId: "1:293057636296:web:ae51d5adf659473e9082fd",
+  measurementId: "G-X21EZBH1J7"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+window.saveCustomerQuery = async function(question, answer) {
+  try {
+    await addDoc(collection(db, "Customer Quaries"), {
+      Question: question,
+      Answer: answer,
+      Time: serverTimestamp()
+    });
+
+    console.log("Customer query saved successfully!");
+
+  } catch (error) {
+    console.error("Firebase Error:", error);
+  }
+};
+</script>
 </body>
 </html>
