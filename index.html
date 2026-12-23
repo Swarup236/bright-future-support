@@ -378,54 +378,90 @@ return String(text || "")
 
 function findAnswer(question) {
 
-const normalized = normalizeText(question);
+  const normalized = normalizeText(question);
 
-let bestAnswer = null;
-let bestScore = 0;
+  if (!normalized) {
+    return "দয়া করে আপনার প্রশ্নটি লিখুন।";
+  }
 
-for (const faq of faqs) {
+  let bestAnswer = null;
+  let bestScore = 0;
 
-if (!faq || !Array.isArray(faq.q)) {
-continue;
+  const questionWords = normalized.split(/\s+/);
+
+  for (const faq of faqs) {
+
+    if (!faq || !Array.isArray(faq.q) || !faq.a) {
+      continue;
+    }
+
+    for (const keyword of faq.q) {
+
+      const key = normalizeText(keyword);
+
+      if (!key) continue;
+
+      let score = 0;
+
+      const keyWords = key.split(/\s+/);
+
+      // সম্পূর্ণ প্রশ্নের সঙ্গে মিল
+      if (normalized === key) {
+
+        score = 10000 + key.length;
+
+      }
+
+      // সম্পূর্ণ Keyword Phrase মিল
+      else if (normalized.includes(key)) {
+
+        score = 5000 + key.length;
+
+      }
+
+      // আলাদা আলাদা শব্দের মিল
+      else {
+
+        const matchedWords = keyWords.filter(word =>
+          questionWords.includes(word)
+        );
+
+        if (matchedWords.length === keyWords.length) {
+
+          score = 1000 + key.length;
+
+        }
+        else if (matchedWords.length >= 2) {
+
+          score = 100 + matchedWords.length * 10;
+
+        }
+        else if (matchedWords.length === 1 && keyWords.length === 1) {
+
+          score = 50 + key.length;
+
+        }
+
+      }
+
+      if (score > bestScore) {
+
+        bestScore = score;
+        bestAnswer = faq.a;
+
+      }
+
+    }
+
+  }
+
+  if (bestAnswer) {
+    return bestAnswer;
+  }
+
+  return "দুঃখিত! এই প্রশ্নের উত্তর আমার কাছে নেই। বিস্তারিত জানতে আমাদের অফিসে যোগাযোগ করুন।";
+
 }
-
-for (const keyword of faq.q) {
-
-const key = normalizeText(keyword);
-
-if (!key) continue;
-
-let score = 0;
-
-if (normalized === key) {
-
-score = 10000 + key.length;
-
-} else if (normalized.includes(key)) {
-
-score = 100 + key.length;
-
-}
-
-if (score > bestScore) {
-
-bestScore = score;
-bestAnswer = faq.a;
-
-}
-
-}
-
-}
-
-if (bestAnswer) {
-return bestAnswer;
-}
-
-return "দুঃখিত! এই প্রশ্নের উত্তর আমার কাছে নেই। বিস্তারিত জানতে আমাদের অফিসে যোগাযোগ করুন।";
-
-}
-
 
 // ==================================
 // 6. SEND MESSAGE
