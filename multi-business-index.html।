@@ -1,1 +1,395 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi Business AI Support</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial;background:#eef2ff;margin:0;padding:15px}
+.container{max-width:650px;margin:20px auto;background:white;padding:20px;border-radius:15px;box-shadow:0 3px 15px #0002}
+h2,h3{text-align:center;color:#263b80}
+input{width:100%;padding:13px;margin:7px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}
+button{width:100%;padding:13px;margin:6px 0;background:#263b80;color:white;border:0;border-radius:8px;font-size:16px}
+.card{background:#f1f5f9;padding:15px;margin:12px 0;border-radius:10px;overflow-wrap:anywhere}
+.hidden{display:none}
+.delete{background:#dc2626}
+.green{background:#15803d}
+.small{font-size:13px;color:#555}
+</style>
+</head>
+<body>
 
+<div class="container">
+<h2>🏢 Multi-Business AI Support</h2>
+<p style="text-align:center">নিজের Business AI Support তৈরি করুন</p>
+
+<div id="authSection">
+<h3>Business Registration</h3>
+<input id="businessName" placeholder="Business Name">
+<input id="regEmail" type="email" placeholder="Email">
+<input id="regPassword" type="password" placeholder="Password (কমপক্ষে ৬ অক্ষর)">
+<button onclick="registerBusiness()">Register Business</button>
+
+<hr>
+
+<h3>Business Login</h3>
+<input id="loginEmail" type="email" placeholder="Email">
+<input id="loginPassword" type="password" placeholder="Password">
+<button onclick="loginBusiness()">Login</button>
+<p id="authMessage"></p>
+</div>
+
+<div id="dashboard" class="hidden">
+<h3 id="welcome"></h3>
+
+<div class="card">
+<h3>আপনার Customer Support Link</h3>
+<p id="supportLink" style="overflow-wrap:anywhere"></p>
+<button class="green" onclick="copyLink()">Copy Support Link</button>
+</div>
+
+<h3>➕ Add New FAQ</h3>
+<input id="faqQuestion" placeholder="Question / Keywords (কমা দিয়ে আলাদা করুন)">
+<input id="faqAnswer" placeholder="Answer">
+<button onclick="addFAQ()">Add FAQ</button>
+
+<h3>📚 Your FAQs</h3>
+<div id="faqList"></div>
+
+<hr>
+
+<h3>📊 Customer Questions</h3>
+<div id="queryList"></div>
+
+<button class="delete" onclick="logoutBusiness()">Logout</button>
+</div>
+
+<div id="customerSection" class="hidden">
+<h3 id="customerTitle"></h3>
+<div id="chatbox" class="card">
+নমস্কার! কী জানতে চান?
+</div>
+<input id="customerQuestion" placeholder="আপনার প্রশ্ন লিখুন...">
+<button onclick="sendCustomerMessage()">Send Message</button>
+</div>
+</div>
+
+<script type="module">
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+
+import {
+getAuth,
+createUserWithEmailAndPassword,
+signInWithEmailAndPassword,
+signOut,
+onAuthStateChanged
+}
+from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+import {
+getFirestore,
+doc,
+setDoc,
+getDoc,
+collection,
+addDoc,
+getDocs,
+deleteDoc,
+serverTimestamp,
+query,
+orderBy,
+onSnapshot
+}
+from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+apiKey:"AIzaSyCq6RmZazaIxNnMZIGG02yMheeRr9ZXbOc",
+authDomain:"bright-future-esupport.firebaseapp.com",
+projectId:"bright-future-esupport",
+storageBucket:"bright-future-esupport.firebasestorage.app",
+messagingSenderId:"293057636296",
+appId:"1:293057636296:web:ae51d5adf659473e9082fd",
+measurementId:"G-X21EZBH1J7"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+
+let currentUser=null;
+let currentBusinessId=null;
+let faqs=[];
+let unsubscribeFAQs=null;
+let unsubscribeQueries=null;
+
+const $=id=>document.getElementById(id);
+
+function message(id,text){
+$(id).textContent=text;
+}
+
+window.registerBusiness=async function(){
+const name=$("businessName").value.trim();
+const email=$("regEmail").value.trim();
+const password=$("regPassword").value;
+
+if(!name||!email||password.length<6){
+message("authMessage","Business Name, Email এবং কমপক্ষে ৬ অক্ষরের Password দিন।");
+return;
+}
+
+try{
+const result=await createUserWithEmailAndPassword(auth,email,password);
+await setDoc(doc(db,"businesses",result.user.uid),{
+businessName:name,
+ownerUid:result.user.uid,
+createdAt:serverTimestamp()
+});
+message("authMessage","Registration সফল হয়েছে!");
+}catch(e){
+message("authMessage",e.message);
+}
+};
+
+window.loginBusiness=async function(){
+try{
+await signInWithEmailAndPassword(
+auth,
+$("loginEmail").value.trim(),
+$("loginPassword").value
+);
+message("authMessage","Login successful!");
+}catch(e){
+message("authMessage",e.message);
+}
+};
+
+onAuthStateChanged(auth,async user=>{
+currentUser=user;
+
+if(user){
+currentBusinessId=user.uid;
+await showDashboard();
+}else{
+$("dashboard").classList.add("hidden");
+$("authSection").classList.remove("hidden");
+if(unsubscribeFAQs)unsubscribeFAQs();
+if(unsubscribeQueries)unsubscribeQueries();
+}
+});
+
+async function showDashboard(){
+const ref=doc(db,"businesses",currentBusinessId);
+const snap=await getDoc(ref);
+
+if(!snap.exists()){
+message("authMessage","Business profile পাওয়া যায়নি।");
+await signOut(auth);
+return;
+}
+
+const data=snap.data();
+
+$("authSection").classList.add("hidden");
+$("customerSection").classList.add("hidden");
+$("dashboard").classList.remove("hidden");
+
+$("welcome").textContent="Welcome, "+data.businessName;
+
+const link=location.origin+location.pathname+"?business="+currentBusinessId;
+$("supportLink").textContent=link;
+
+loadFAQs();
+loadQueries();
+}
+
+function loadFAQs(){
+if(unsubscribeFAQs)unsubscribeFAQs();
+
+const ref=collection(db,"businesses",currentBusinessId,"faqs");
+
+unsubscribeFAQs=onSnapshot(ref,snapshot=>{
+faqs=snapshot.docs.map(d=>({id:d.id,...d.data()}));
+renderFAQs();
+},error=>message("authMessage",error.message));
+}
+
+function renderFAQs(){
+const box=$("faqList");
+box.innerHTML="";
+
+if(!faqs.length){
+box.textContent="এখনও কোনো FAQ যোগ করা হয়নি।";
+return;
+}
+
+faqs.forEach(f=>{
+const card=document.createElement("div");
+card.className="card";
+
+const q=document.createElement("p");
+q.textContent="Question: "+f.question;
+
+const a=document.createElement("p");
+a.textContent="Answer: "+f.answer;
+
+const btn=document.createElement("button");
+btn.className="delete";
+btn.textContent="Delete";
+btn.onclick=()=>deleteFAQ(f.id);
+
+card.append(q,a,btn);
+box.appendChild(card);
+});
+}
+
+window.addFAQ=async function(){
+const question=$("faqQuestion").value.trim();
+const answer=$("faqAnswer").value.trim();
+
+if(!question||!answer){
+alert("Question এবং Answer দুটোই লিখুন।");
+return;
+}
+
+try{
+await addDoc(
+collection(db,"businesses",currentBusinessId,"faqs"),
+{question,answer,createdAt:serverTimestamp()}
+);
+$("faqQuestion").value="";
+$("faqAnswer").value="";
+alert("FAQ যোগ হয়েছে!");
+}catch(e){alert(e.message);}
+};
+
+async function deleteFAQ(id){
+if(!confirm("এই FAQ মুছতে চান?"))return;
+try{
+await deleteDoc(doc(db,"businesses",currentBusinessId,"faqs",id));
+}catch(e){alert(e.message);}
+}
+
+function loadQueries(){
+if(unsubscribeQueries)unsubscribeQueries();
+
+const ref=query(
+collection(db,"businesses",currentBusinessId,"queries"),
+orderBy("createdAt","desc")
+);
+
+unsubscribeQueries=onSnapshot(ref,snapshot=>{
+const box=$("queryList");
+box.innerHTML="";
+box.textContent="মোট Customer Questions: "+snapshot.size;
+
+snapshot.forEach(d=>{
+const item=d.data();
+const card=document.createElement("div");
+card.className="card";
+
+const q=document.createElement("p");
+q.textContent="প্রশ্ন: "+item.question;
+
+const a=document.createElement("p");
+a.textContent="উত্তর: "+item.answer;
+
+card.append(q,a);
+box.appendChild(card);
+});
+},error=>message("authMessage",error.message));
+}
+
+window.logoutBusiness=async function(){
+await signOut(auth);
+};
+
+window.copyLink=async function(){
+const link=$("supportLink").textContent;
+try{
+await navigator.clipboard.writeText(link);
+alert("Support Link Copy হয়েছে!");
+}catch(e){
+alert("লিংকটি নির্বাচন করে Copy করুন।");
+}
+};
+
+function normalize(s){
+return String(s||"").toLowerCase().replace(/[?!.,।:;'"()]/g,"").trim();
+}
+
+async function openCustomerPage(id){
+try{
+const snap=await getDoc(doc(db,"businesses",id));
+
+if(!snap.exists()){
+$("customerTitle").textContent="Business পাওয়া যায়নি।";
+return;
+}
+
+$("authSection").classList.add("hidden");
+$("dashboard").classList.add("hidden");
+$("customerSection").classList.remove("hidden");
+
+$("customerTitle").textContent=
+snap.data().businessName+" - Customer Support";
+
+const faqSnap=await getDocs(
+collection(db,"businesses",id,"faqs")
+);
+faqs=faqSnap.docs.map(d=>d.data());
+
+currentBusinessId=id;
+}catch(e){
+$("customerTitle").textContent="ত্রুটি: "+e.message;
+}
+}
+
+window.sendCustomerMessage=async function(){
+const question=$("customerQuestion").value.trim();
+if(!question)return;
+
+const q=normalize(question);
+let answer="দুঃখিত, এই প্রশ্নের উত্তর এখনো যোগ করা হয়নি।";
+
+for(const f of faqs){
+const keys=String(f.question||"").split(",");
+for(const key of keys){
+const k=normalize(key);
+if(k&&q.includes(k)){
+answer=f.answer;
+break;
+}
+}
+if(answer===f.answer)break;
+}
+
+const box=$("chatbox");
+const p=document.createElement("p");
+p.textContent="আপনি: "+question;
+const a=document.createElement("p");
+a.textContent="Assistant: "+answer;
+box.append(p,a);
+
+$("customerQuestion").value="";
+
+try{
+await addDoc(
+collection(db,"businesses",currentBusinessId,"queries"),
+{question,answer,createdAt:serverTimestamp()}
+);
+}catch(e){
+alert("প্রশ্ন সংরক্ষণ হয়নি: "+e.message);
+}
+};
+
+const businessParam=new URLSearchParams(location.search).get("business");
+
+if(businessParam){
+openCustomerPage(businessParam);
+}
+</script>
+</body>
+</html>
