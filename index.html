@@ -461,7 +461,7 @@ time: new Date().toISOString()
 queries.unshift(record);
 
 saveData();
-window.saveCustomerQuery(question, answer);
+window.savecustomerQuery(question, answer);
 }
 
 
@@ -794,7 +794,7 @@ const db = getFirestore(app);
 
 window.saveCustomerQuery = async function(question, answer) {
   try {
-    await addDoc(collection(db, "Customer Quaries"), {
+    await addDoc(collection(db, "customer Queries"), {
       Question: question,
       Answer: answer,
       Time: serverTimestamp()
