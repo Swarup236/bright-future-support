@@ -28,10 +28,8 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:20px 0}
 </head>
 <body>
 <div class="container">
-<div id="mainHeading">
-  <h2>🏢 Multi-Business AI Support</h2>
-  <p style="text-align:center">নিজের Business AI Support তৈরি করুন</p>
-</div>
+<h2>🏢 Multi-Business AI Support</h2>
+<p style="text-align:center">নিজের Business AI Support তৈরি করুন</p>
 
 <section id="authSection">
   <h3>Business Registration</h3>
@@ -161,6 +159,10 @@ $("registerBtn").addEventListener("click", async () => {
       createdAt:serverTimestamp()
     });
     showMessage("authMessage","Business Registration সফল হয়েছে। Dashboard খুলছে...");
+    // Auth state listener profile write-এর আগে চললেও, এখানে profile তৈরি শেষে Dashboard আবার লোড হবে।
+    currentUser = credential.user;
+    currentBusinessId = credential.user.uid;
+    await loadDashboard();
   } catch (error) {
     showMessage("authMessage","Registration সমস্যা: "+friendlyError(error));
     // Auth তৈরি হলেও profile write ব্যর্থ হলে একই account দিয়ে Login করে profile অবস্থা পরীক্ষা করুন।
@@ -395,21 +397,7 @@ async function sendCustomerMessage() {
 if (businessParam) {
   openCustomerPage(businessParam);
 } else {
-  function showSection(section) {
-  ["authSection", "dashboard", "customerSection"].forEach(id => {
-    $(id).classList.add("hidden");
-  });
-
-  const heading = $("mainHeading");
-
-  if (heading) {
-    heading.classList.toggle(
-      "hidden",
-      section !== "authSection"
-    );
-  }
-
-  $(section).classList.remove("hidden");
+  showSection("authSection");
 }
 </script>
 </body>
