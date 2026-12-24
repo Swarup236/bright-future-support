@@ -3,392 +3,397 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Multi Business AI Support</title>
+<title>Multi-Business AI Support</title>
 <style>
 *{box-sizing:border-box}
-body{font-family:Arial;background:#eef2ff;margin:0;padding:15px}
-.container{max-width:650px;margin:20px auto;background:white;padding:20px;border-radius:15px;box-shadow:0 3px 15px #0002}
+body{font-family:Arial,sans-serif;background:#eef2ff;margin:0;padding:14px;color:#172033}
+.container{max-width:700px;margin:18px auto;background:#fff;padding:18px;border-radius:15px;box-shadow:0 3px 15px #0002}
 h2,h3{text-align:center;color:#263b80}
-input{width:100%;padding:13px;margin:7px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}
-button{width:100%;padding:13px;margin:6px 0;background:#263b80;color:white;border:0;border-radius:8px;font-size:16px}
-.card{background:#f1f5f9;padding:15px;margin:12px 0;border-radius:10px;overflow-wrap:anywhere}
-.hidden{display:none}
-.delete{background:#dc2626}
-.green{background:#15803d}
-.small{font-size:13px;color:#555}
+input,textarea{width:100%;padding:13px;margin:7px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
+textarea{min-height:90px;resize:vertical}
+button{width:100%;padding:13px;margin:6px 0;background:#263b80;color:#fff;border:0;border-radius:8px;font-size:16px;cursor:pointer}
+button:disabled{opacity:.6}
+.green{background:#15803d}.red{background:#dc2626}.gray{background:#475569}
+.card{background:#f1f5f9;padding:14px;margin:12px 0;border-radius:10px;overflow-wrap:anywhere}
+.hidden{display:none!important}
+.small{font-size:13px;color:#475569}
+.status{padding:10px;border-radius:8px;background:#eff6ff;color:#1e3a8a;white-space:pre-wrap}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1;min-width:120px}
+hr{border:0;border-top:1px solid #e2e8f0;margin:20px 0}
+#chatbox{min-height:90px;max-height:380px;overflow:auto}
+.msg{padding:9px;margin:7px 0;border-radius:8px;background:#fff}
+.msg.answer{background:#dcfce7}
 </style>
 </head>
 <body>
-
 <div class="container">
 <h2>🏢 Multi-Business AI Support</h2>
 <p style="text-align:center">নিজের Business AI Support তৈরি করুন</p>
 
-<div id="authSection">
-<h3>Business Registration</h3>
-<input id="businessName" placeholder="Business Name">
-<input id="regEmail" type="email" placeholder="Email">
-<input id="regPassword" type="password" placeholder="Password (কমপক্ষে ৬ অক্ষর)">
-<button onclick="registerBusiness()">Register Business</button>
+<section id="authSection">
+  <h3>Business Registration</h3>
+  <input id="businessName" autocomplete="organization" placeholder="Business Name">
+  <input id="regEmail" type="email" autocomplete="email" placeholder="Email">
+  <input id="regPassword" type="password" autocomplete="new-password" placeholder="Password (কমপক্ষে ৬ অক্ষর)">
+  <button id="registerBtn">Register Business</button>
+  <hr>
+  <h3>Business Login</h3>
+  <input id="loginEmail" type="email" autocomplete="username" placeholder="Email">
+  <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Password">
+  <button id="loginBtn">Login</button>
+  <button id="resetBtn" class="gray">Forgot Password / পাসওয়ার্ড রিসেট</button>
+  <p id="authMessage" class="status" role="status"></p>
+</section>
 
-<hr>
+<section id="dashboard" class="hidden">
+  <h3 id="welcome"></h3>
+  <div class="card">
+    <h3>আপনার Customer Support Link</h3>
+    <p id="supportLink" style="overflow-wrap:anywhere"></p>
+    <div class="row">
+      <button id="copyBtn" class="green">Copy Link</button>
+      <button id="shareBtn" class="gray">Share Link</button>
+    </div>
+    <p id="linkMessage" class="small"></p>
+  </div>
 
-<h3>Business Login</h3>
-<input id="loginEmail" type="email" placeholder="Email">
-<input id="loginPassword" type="password" placeholder="Password">
-<button onclick="loginBusiness()">Login</button>
-<p id="authMessage"></p>
-</div>
+  <h3>➕ Add / Update FAQ</h3>
+  <input id="faqQuestion" placeholder="Question / Keywords (কমা দিয়ে আলাদা করুন)">
+  <textarea id="faqAnswer" placeholder="Answer লিখুন"></textarea>
+  <input id="editingFaqId" type="hidden">
+  <button id="saveFaqBtn">Add FAQ</button>
+  <button id="cancelEditBtn" class="gray hidden">Cancel Edit</button>
 
-<div id="dashboard" class="hidden">
-<h3 id="welcome"></h3>
+  <h3>📚 Your FAQs</h3>
+  <div id="faqList" class="status">FAQ লোড হচ্ছে...</div>
+  <hr>
+  <h3>📊 Customer Questions</h3>
+  <div id="queryCount" class="status">প্রশ্ন লোড হচ্ছে...</div>
+  <div id="queryList"></div>
+  <button id="logoutBtn" class="red">Logout</button>
+</section>
 
-<div class="card">
-<h3>আপনার Customer Support Link</h3>
-<p id="supportLink" style="overflow-wrap:anywhere"></p>
-<button class="green" onclick="copyLink()">Copy Support Link</button>
-</div>
-
-<h3>➕ Add New FAQ</h3>
-<input id="faqQuestion" placeholder="Question / Keywords (কমা দিয়ে আলাদা করুন)">
-<input id="faqAnswer" placeholder="Answer">
-<button onclick="addFAQ()">Add FAQ</button>
-
-<h3>📚 Your FAQs</h3>
-<div id="faqList"></div>
-
-<hr>
-
-<h3>📊 Customer Questions</h3>
-<div id="queryList"></div>
-
-<button class="delete" onclick="logoutBusiness()">Logout</button>
-</div>
-
-<div id="customerSection" class="hidden">
-<h3 id="customerTitle"></h3>
-<div id="chatbox" class="card">
-নমস্কার! কী জানতে চান?
-</div>
-<input id="customerQuestion" placeholder="আপনার প্রশ্ন লিখুন...">
-<button onclick="sendCustomerMessage()">Send Message</button>
-</div>
+<section id="customerSection" class="hidden">
+  <h3 id="customerTitle">Customer Support</h3>
+  <div id="chatbox" class="card">নমস্কার! কী জানতে চান?</div>
+  <input id="customerQuestion" placeholder="আপনার প্রশ্ন লিখুন..." autocomplete="off">
+  <button id="sendBtn">Send Message</button>
+  <p id="customerMessage" class="small"></p>
+</section>
 </div>
 
 <script type="module">
-import {initializeApp}
-from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
-getAuth,
-createUserWithEmailAndPassword,
-signInWithEmailAndPassword,
-signOut,
-onAuthStateChanged
-}
-from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-
+  getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  sendPasswordResetEmail, signOut, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-getFirestore,
-doc,
-setDoc,
-getDoc,
-collection,
-addDoc,
-getDocs,
-deleteDoc,
-serverTimestamp,
-query,
-orderBy,
-onSnapshot
-}
-from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+  getFirestore, doc, setDoc, getDoc, collection, addDoc, getDocs,
+  updateDoc, deleteDoc, serverTimestamp, query, orderBy, onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
+/* এই Firebase configuration বর্তমান GitHub ফাইল থেকে নেওয়া */
 const firebaseConfig = {
-apiKey:"AIzaSyCq6RmZazaIxNnMZIGG02yMheeRr9ZXbOc",
-authDomain:"bright-future-esupport.firebaseapp.com",
-projectId:"bright-future-esupport",
-storageBucket:"bright-future-esupport.firebasestorage.app",
-messagingSenderId:"293057636296",
-appId:"1:293057636296:web:ae51d5adf659473e9082fd",
-measurementId:"G-X21EZBH1J7"
+  apiKey: "AIzaSyCq6RmZazaIxNnMZIGG02yMheeRr9ZXbOc",
+  authDomain: "bright-future-esupport.firebaseapp.com",
+  projectId: "bright-future-esupport",
+  storageBucket: "bright-future-esupport.firebasestorage.app",
+  messagingSenderId: "293057636296",
+  appId: "1:293057636296:web:ae51d5adf659473e9082fd",
+  measurementId: "G-X21EZBH1J7"
 };
 
-const app=initializeApp(firebaseConfig);
-const auth=getAuth(app);
-const db=getFirestore(app);
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const businessParam = new URLSearchParams(location.search).get("business");
 
-let currentUser=null;
-let currentBusinessId=null;
-let faqs=[];
-let unsubscribeFAQs=null;
-let unsubscribeQueries=null;
+let currentUser = null;
+let currentBusinessId = null;
+let businessName = "";
+let faqs = [];
+let unsubscribeFAQs = null;
+let unsubscribeQueries = null;
 
-const $=id=>document.getElementById(id);
-
-function message(id,text){
-$(id).textContent=text;
+function showMessage(id, text) { $(id).textContent = text || ""; }
+function showSection(section) {
+  ["authSection","dashboard","customerSection"].forEach(id => $(id).classList.add("hidden"));
+  $(section).classList.remove("hidden");
+}
+function stopListeners() {
+  if (unsubscribeFAQs) { unsubscribeFAQs(); unsubscribeFAQs = null; }
+  if (unsubscribeQueries) { unsubscribeQueries(); unsubscribeQueries = null; }
+}
+function friendlyError(error) {
+  const code = error?.code || "";
+  const messages = {
+    "auth/email-already-in-use":"এই Email দিয়ে আগে Business Account তৈরি হয়েছে। Login করুন অথবা Forgot Password ব্যবহার করুন।",
+    "auth/invalid-email":"সঠিক Email Address লিখুন।",
+    "auth/weak-password":"Password কমপক্ষে ৬ অক্ষরের হতে হবে।",
+    "auth/invalid-credential":"Email অথবা Password সঠিক নয়। Forgot Password ব্যবহার করে দেখতে পারেন।",
+    "auth/user-not-found":"এই Email দিয়ে Account পাওয়া যায়নি।",
+    "auth/wrong-password":"Password সঠিক নয়।",
+    "auth/too-many-requests":"অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+    "permission-denied":"Firebase Firestore Rules অনুমতি দিচ্ছে না। Rules পরীক্ষা করতে হবে।",
+    "unavailable":"ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"
+  };
+  return messages[code] || error?.message || "অজানা সমস্যা হয়েছে।";
 }
 
-window.registerBusiness=async function(){
-const name=$("businessName").value.trim();
-const email=$("regEmail").value.trim();
-const password=$("regPassword").value;
-
-if(!name||!email||password.length<6){
-message("authMessage","Business Name, Email এবং কমপক্ষে ৬ অক্ষরের Password দিন।");
-return;
-}
-
-try{
-const result=await createUserWithEmailAndPassword(auth,email,password);
-await setDoc(doc(db,"businesses",result.user.uid),{
-businessName:name,
-ownerUid:result.user.uid,
-createdAt:serverTimestamp()
-});
-message("authMessage","Registration সফল হয়েছে!");
-}catch(e){
-message("authMessage",e.message);
-}
-};
-
-window.loginBusiness=async function(){
-try{
-await signInWithEmailAndPassword(
-auth,
-$("loginEmail").value.trim(),
-$("loginPassword").value
-);
-message("authMessage","Login successful!");
-}catch(e){
-message("authMessage",e.message);
-}
-};
-
-onAuthStateChanged(auth,async user=>{
-currentUser=user;
-
-if(user){
-currentBusinessId=user.uid;
-await showDashboard();
-}else{
-$("dashboard").classList.add("hidden");
-$("authSection").classList.remove("hidden");
-if(unsubscribeFAQs)unsubscribeFAQs();
-if(unsubscribeQueries)unsubscribeQueries();
-}
+$("registerBtn").addEventListener("click", async () => {
+  const name = $("businessName").value.trim();
+  const email = $("regEmail").value.trim();
+  const password = $("regPassword").value;
+  if (!name || !email || password.length < 6) {
+    showMessage("authMessage","Business Name, সঠিক Email এবং কমপক্ষে ৬ অক্ষরের Password দিন।");
+    return;
+  }
+  $("registerBtn").disabled = true;
+  try {
+    const credential = await createUserWithEmailAndPassword(auth,email,password);
+    await setDoc(doc(db,"businesses",credential.user.uid), {
+      businessName:name, ownerUid:credential.user.uid, ownerEmail:email,
+      createdAt:serverTimestamp()
+    });
+    showMessage("authMessage","Business Registration সফল হয়েছে। Dashboard খুলছে...");
+  } catch (error) {
+    showMessage("authMessage","Registration সমস্যা: "+friendlyError(error));
+    // Auth তৈরি হলেও profile write ব্যর্থ হলে একই account দিয়ে Login করে profile অবস্থা পরীক্ষা করুন।
+  } finally { $("registerBtn").disabled = false; }
 });
 
-async function showDashboard(){
-const ref=doc(db,"businesses",currentBusinessId);
-const snap=await getDoc(ref);
-
-if(!snap.exists()){
-message("authMessage","Business profile পাওয়া যায়নি।");
-await signOut(auth);
-return;
-}
-
-const data=snap.data();
-
-$("authSection").classList.add("hidden");
-$("customerSection").classList.add("hidden");
-$("dashboard").classList.remove("hidden");
-
-$("welcome").textContent="Welcome, "+data.businessName;
-
-const link=location.origin+location.pathname+"?business="+currentBusinessId;
-$("supportLink").textContent=link;
-
-loadFAQs();
-loadQueries();
-}
-
-function loadFAQs(){
-if(unsubscribeFAQs)unsubscribeFAQs();
-
-const ref=collection(db,"businesses",currentBusinessId,"faqs");
-
-unsubscribeFAQs=onSnapshot(ref,snapshot=>{
-faqs=snapshot.docs.map(d=>({id:d.id,...d.data()}));
-renderFAQs();
-},error=>message("authMessage",error.message));
-}
-
-function renderFAQs(){
-const box=$("faqList");
-box.innerHTML="";
-
-if(!faqs.length){
-box.textContent="এখনও কোনো FAQ যোগ করা হয়নি।";
-return;
-}
-
-faqs.forEach(f=>{
-const card=document.createElement("div");
-card.className="card";
-
-const q=document.createElement("p");
-q.textContent="Question: "+f.question;
-
-const a=document.createElement("p");
-a.textContent="Answer: "+f.answer;
-
-const btn=document.createElement("button");
-btn.className="delete";
-btn.textContent="Delete";
-btn.onclick=()=>deleteFAQ(f.id);
-
-card.append(q,a,btn);
-box.appendChild(card);
+$("loginBtn").addEventListener("click", async () => {
+  const email = $("loginEmail").value.trim();
+  const password = $("loginPassword").value;
+  if (!email || !password) { showMessage("authMessage","Email এবং Password দিন।"); return; }
+  $("loginBtn").disabled = true;
+  try {
+    await signInWithEmailAndPassword(auth,email,password);
+    showMessage("authMessage","Login সফল হয়েছে।");
+  } catch (error) {
+    showMessage("authMessage","Login সমস্যা: "+friendlyError(error));
+  } finally { $("loginBtn").disabled = false; }
 });
-}
 
-window.addFAQ=async function(){
-const question=$("faqQuestion").value.trim();
-const answer=$("faqAnswer").value.trim();
-
-if(!question||!answer){
-alert("Question এবং Answer দুটোই লিখুন।");
-return;
-}
-
-try{
-await addDoc(
-collection(db,"businesses",currentBusinessId,"faqs"),
-{question,answer,createdAt:serverTimestamp()}
-);
-$("faqQuestion").value="";
-$("faqAnswer").value="";
-alert("FAQ যোগ হয়েছে!");
-}catch(e){alert(e.message);}
-};
-
-async function deleteFAQ(id){
-if(!confirm("এই FAQ মুছতে চান?"))return;
-try{
-await deleteDoc(doc(db,"businesses",currentBusinessId,"faqs",id));
-}catch(e){alert(e.message);}
-}
-
-function loadQueries(){
-if(unsubscribeQueries)unsubscribeQueries();
-
-const ref=query(
-collection(db,"businesses",currentBusinessId,"queries"),
-orderBy("createdAt","desc")
-);
-
-unsubscribeQueries=onSnapshot(ref,snapshot=>{
-const box=$("queryList");
-box.innerHTML="";
-box.textContent="মোট Customer Questions: "+snapshot.size;
-
-snapshot.forEach(d=>{
-const item=d.data();
-const card=document.createElement("div");
-card.className="card";
-
-const q=document.createElement("p");
-q.textContent="প্রশ্ন: "+item.question;
-
-const a=document.createElement("p");
-a.textContent="উত্তর: "+item.answer;
-
-card.append(q,a);
-box.appendChild(card);
+$("resetBtn").addEventListener("click", async () => {
+  const email = $("loginEmail").value.trim() || $("regEmail").value.trim();
+  if (!email) { showMessage("authMessage","প্রথমে Login Email ঘরে আপনার Email লিখুন।"); return; }
+  try {
+    await sendPasswordResetEmail(auth,email);
+    showMessage("authMessage","Password reset link পাঠানো হয়েছে। Email Inbox ও Spam folder পরীক্ষা করুন।");
+  } catch (error) { showMessage("authMessage","Reset সমস্যা: "+friendlyError(error)); }
 });
-},error=>message("authMessage",error.message));
+
+onAuthStateChanged(auth, async user => {
+  currentUser = user;
+  if (businessParam) return; // Customer link খুললে Login screen যেন Customer screen ঢেকে না দেয়
+  if (!user) {
+    stopListeners();
+    currentBusinessId = null;
+    showSection("authSection");
+    return;
+  }
+  currentBusinessId = user.uid;
+  await loadDashboard();
+});
+
+async function loadDashboard() {
+  try {
+    const profile = await getDoc(doc(db,"businesses",currentBusinessId));
+    if (!profile.exists()) {
+      showSection("authSection");
+      showMessage("authMessage","এই Login-এর Business Profile পাওয়া যায়নি। Registration সম্পূর্ণ হয়েছিল কি না পরীক্ষা করুন।");
+      return;
+    }
+    businessName = profile.data().businessName || "My Business";
+    $("welcome").textContent = "Welcome, "+businessName;
+    const link = new URL(location.pathname,location.origin);
+    link.searchParams.set("business",currentBusinessId);
+    $("supportLink").textContent = link.toString();
+    showSection("dashboard");
+    loadFAQs();
+    loadQueries();
+  } catch(error) {
+    showSection("authSection");
+    showMessage("authMessage","Dashboard খুলতে সমস্যা: "+friendlyError(error));
+  }
 }
 
-window.logoutBusiness=async function(){
-await signOut(auth);
-};
-
-window.copyLink=async function(){
-const link=$("supportLink").textContent;
-try{
-await navigator.clipboard.writeText(link);
-alert("Support Link Copy হয়েছে!");
-}catch(e){
-alert("লিংকটি নির্বাচন করে Copy করুন।");
-}
-};
-
-function normalize(s){
-return String(s||"").toLowerCase().replace(/[?!.,।:;'"()]/g,"").trim();
+function loadFAQs() {
+  if (unsubscribeFAQs) unsubscribeFAQs();
+  const ref = collection(db,"businesses",currentBusinessId,"faqs");
+  unsubscribeFAQs = onSnapshot(ref, snapshot => {
+    faqs = snapshot.docs.map(d => ({id:d.id,...d.data()}));
+    renderFAQs();
+  }, error => showMessage("faqList","FAQ লোড হয়নি: "+friendlyError(error)));
 }
 
-async function openCustomerPage(id){
-try{
-const snap=await getDoc(doc(db,"businesses",id));
-
-if(!snap.exists()){
-$("customerTitle").textContent="Business পাওয়া যায়নি।";
-return;
+function renderFAQs() {
+  const box = $("faqList");
+  box.replaceChildren();
+  if (!faqs.length) { box.textContent = "এখনও কোনো FAQ যোগ করা হয়নি।"; return; }
+  faqs.forEach(faq => {
+    const card = document.createElement("div"); card.className = "card";
+    const q = document.createElement("p"); q.textContent = "প্রশ্ন / Keywords: "+(faq.question || "");
+    const a = document.createElement("p"); a.textContent = "উত্তর: "+(faq.answer || "");
+    const edit = document.createElement("button"); edit.className = "gray"; edit.textContent = "Edit";
+    edit.onclick = () => {
+      $("faqQuestion").value = faq.question || "";
+      $("faqAnswer").value = faq.answer || "";
+      $("editingFaqId").value = faq.id;
+      $("saveFaqBtn").textContent = "Update FAQ";
+      $("cancelEditBtn").classList.remove("hidden");
+      window.scrollTo({top:0,behavior:"smooth"});
+    };
+    const del = document.createElement("button"); del.className = "red"; del.textContent = "Delete";
+    del.onclick = async () => {
+      if (!confirm("এই FAQ মুছে ফেলতে চান?")) return;
+      try { await deleteDoc(doc(db,"businesses",currentBusinessId,"faqs",faq.id)); }
+      catch(error) { alert("Delete হয়নি: "+friendlyError(error)); }
+    };
+    card.append(q,a,edit,del); box.append(card);
+  });
 }
 
-$("authSection").classList.add("hidden");
-$("dashboard").classList.add("hidden");
-$("customerSection").classList.remove("hidden");
-
-$("customerTitle").textContent=
-snap.data().businessName+" - Customer Support";
-
-const faqSnap=await getDocs(
-collection(db,"businesses",id,"faqs")
-);
-faqs=faqSnap.docs.map(d=>d.data());
-
-currentBusinessId=id;
-}catch(e){
-$("customerTitle").textContent="ত্রুটি: "+e.message;
+function clearFaqForm() {
+  $("faqQuestion").value = ""; $("faqAnswer").value = ""; $("editingFaqId").value = "";
+  $("saveFaqBtn").textContent = "Add FAQ"; $("cancelEditBtn").classList.add("hidden");
 }
+$("cancelEditBtn").addEventListener("click",clearFaqForm);
+$("saveFaqBtn").addEventListener("click",async () => {
+  const question = $("faqQuestion").value.trim();
+  const answer = $("faqAnswer").value.trim();
+  const id = $("editingFaqId").value;
+  if (!question || !answer) { alert("Question/Keywords এবং Answer দুটোই লিখুন।"); return; }
+  try {
+    const data = {question,answer,updatedAt:serverTimestamp()};
+    if (id) await updateDoc(doc(db,"businesses",currentBusinessId,"faqs",id),data);
+    else await addDoc(collection(db,"businesses",currentBusinessId,"faqs"),{...data,createdAt:serverTimestamp()});
+    clearFaqForm();
+    alert(id ? "FAQ Update হয়েছে।" : "FAQ যোগ হয়েছে।");
+  } catch(error) { alert("FAQ সংরক্ষণ হয়নি: "+friendlyError(error)); }
+});
+
+function loadQueries() {
+  if (unsubscribeQueries) unsubscribeQueries();
+  const ref = query(collection(db,"businesses",currentBusinessId,"queries"),orderBy("createdAt","desc"));
+  unsubscribeQueries = onSnapshot(ref,snapshot => {
+    $("queryCount").textContent = "মোট Customer Questions: "+snapshot.size;
+    const box = $("queryList"); box.replaceChildren();
+    if (snapshot.empty) { box.textContent = "এখনও কোনো Customer Question আসেনি।"; return; }
+    snapshot.forEach(d => {
+      const item = d.data();
+      const card = document.createElement("div"); card.className = "card";
+      const q = document.createElement("p"); q.textContent = "প্রশ্ন: "+(item.question || "");
+      const a = document.createElement("p"); a.textContent = "AI উত্তর: "+(item.answer || "");
+      const t = document.createElement("p"); t.className = "small";
+      t.textContent = item.createdAt?.toDate ? item.createdAt.toDate().toLocaleString("bn-IN") : "সময়: সংরক্ষিত";
+      card.append(q,a,t); box.append(card);
+    });
+  },error => {
+    $("queryCount").textContent = "Customer Questions লোড হয়নি: "+friendlyError(error);
+  });
 }
 
-window.sendCustomerMessage=async function(){
-const question=$("customerQuestion").value.trim();
-if(!question)return;
+$("logoutBtn").addEventListener("click",async () => {
+  stopListeners();
+  try { await signOut(auth); } catch(error) { alert(friendlyError(error)); }
+});
 
-const q=normalize(question);
-let answer="দুঃখিত, এই প্রশ্নের উত্তর এখনো যোগ করা হয়নি।";
-
-for(const f of faqs){
-const keys=String(f.question||"").split(",");
-for(const key of keys){
-const k=normalize(key);
-if(k&&q.includes(k)){
-answer=f.answer;
-break;
+async function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text); return;
+  }
+  const field = document.createElement("textarea");
+  field.value = text; field.style.position = "fixed"; field.style.opacity = "0";
+  document.body.append(field); field.select();
+  const ok = document.execCommand("copy"); field.remove();
+  if (!ok) throw new Error("Copy not supported");
 }
+$("copyBtn").addEventListener("click",async () => {
+  try { await copyText($("supportLink").textContent); showMessage("linkMessage","Support Link Copy হয়েছে।"); }
+  catch { showMessage("linkMessage","লিংকটি চেপে ধরে Select/Copy করুন।"); }
+});
+$("shareBtn").addEventListener("click",async () => {
+  const url = $("supportLink").textContent;
+  try {
+    if (navigator.share) await navigator.share({title:businessName+" Customer Support",text:"Customer Support Link",url});
+    else { await copyText(url); showMessage("linkMessage","Share সুবিধা নেই—লিংক Copy হয়েছে।"); }
+  } catch(error) {
+    if (error.name !== "AbortError") showMessage("linkMessage","Share করা যায়নি। Copy Link ব্যবহার করুন।");
+  }
+});
+
+function normalize(value) {
+  return String(value || "").toLocaleLowerCase("bn")
+    .replace(/[?!.,।:;'"()[\]{}\-_/\\]/g," ")
+    .replace(/\s+/g," ").trim();
 }
-if(answer===f.answer)break;
+function findAnswer(question) {
+  const input = normalize(question);
+  let best = null, bestScore = 0;
+  for (const faq of faqs) {
+    const keys = String(faq.question || "").split(/[,،;；\n]/).map(normalize).filter(Boolean);
+    for (const key of keys) {
+      let score = 0;
+      if (input === key) score = 1000 + key.length;
+      else if (input.includes(key)) score = 100 + key.length;
+      else if (key.includes(input) && input.length >= 3) score = 50 + input.length;
+      if (score > bestScore) { best = faq.answer; bestScore = score; }
+    }
+  }
+  return best || "দুঃখিত, এই প্রশ্নের উত্তর এখনো যোগ করা হয়নি। অনুগ্রহ করে Business কর্তৃপক্ষের সঙ্গে যোগাযোগ করুন।";
 }
 
-const box=$("chatbox");
-const p=document.createElement("p");
-p.textContent="আপনি: "+question;
-const a=document.createElement("p");
-a.textContent="Assistant: "+answer;
-box.append(p,a);
-
-$("customerQuestion").value="";
-
-try{
-await addDoc(
-collection(db,"businesses",currentBusinessId,"queries"),
-{question,answer,createdAt:serverTimestamp()}
-);
-}catch(e){
-alert("প্রশ্ন সংরক্ষণ হয়নি: "+e.message);
+async function openCustomerPage(id) {
+  showSection("customerSection");
+  $("customerTitle").textContent = "Customer Support লোড হচ্ছে...";
+  try {
+    const profile = await getDoc(doc(db,"businesses",id));
+    if (!profile.exists()) { $("customerTitle").textContent = "এই Business পাওয়া যায়নি।"; $("sendBtn").disabled = true; return; }
+    businessName = profile.data().businessName || "Business";
+    currentBusinessId = id;
+    $("customerTitle").textContent = businessName+" - Customer Support";
+    const faqSnapshot = await getDocs(collection(db,"businesses",id,"faqs"));
+    faqs = faqSnapshot.docs.map(d => d.data());
+    $("sendBtn").disabled = false;
+  } catch(error) {
+    $("customerTitle").textContent = "Support খুলতে সমস্যা: "+friendlyError(error);
+    $("sendBtn").disabled = true;
+  }
 }
-};
 
-const businessParam=new URLSearchParams(location.search).get("business");
+$("sendBtn").addEventListener("click",sendCustomerMessage);
+$("customerQuestion").addEventListener("keydown",event => {
+  if (event.key === "Enter") sendCustomerMessage();
+});
+async function sendCustomerMessage() {
+  const question = $("customerQuestion").value.trim();
+  if (!question || !currentBusinessId) return;
+  $("sendBtn").disabled = true;
+  const answer = findAnswer(question);
+  const box = $("chatbox");
+  const q = document.createElement("div"); q.className = "msg"; q.textContent = "আপনি: "+question;
+  const a = document.createElement("div"); a.className = "msg answer"; a.textContent = "Assistant: "+answer;
+  box.append(q,a); box.scrollTop = box.scrollHeight;
+  $("customerQuestion").value = "";
+  try {
+    await addDoc(collection(db,"businesses",currentBusinessId,"queries"),{
+      question,answer,createdAt:serverTimestamp()
+    });
+    showMessage("customerMessage","আপনার প্রশ্ন সংরক্ষণ হয়েছে।");
+  } catch(error) {
+    showMessage("customerMessage","উত্তর দেখানো হয়েছে, কিন্তু প্রশ্ন সংরক্ষণ হয়নি: "+friendlyError(error));
+  } finally { $("sendBtn").disabled = false; }
+}
 
-if(businessParam){
-openCustomerPage(businessParam);
+if (businessParam) {
+  openCustomerPage(businessParam);
+} else {
+  showSection("authSection");
 }
 </script>
 </body>
