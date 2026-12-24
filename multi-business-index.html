@@ -28,8 +28,10 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:20px 0}
 </head>
 <body>
 <div class="container">
-<h2>🏢 Multi-Business AI Support</h2>
-<p style="text-align:center">নিজের Business AI Support তৈরি করুন</p>
+<div id="mainHeading">
+  <h2>🏢 Multi-Business AI Support</h2>
+  <p style="text-align:center">নিজের Business AI Support তৈরি করুন</p>
+</div>
 
 <section id="authSection">
   <h3>Business Registration</h3>
@@ -393,7 +395,17 @@ async function sendCustomerMessage() {
 if (businessParam) {
   openCustomerPage(businessParam);
 } else {
-  showSection("authSection");
+  function showSection(section) {
+  ["authSection","dashboard","customerSection"].forEach(id =>
+    $(id).classList.add("hidden")
+  );
+
+  $("mainHeading").classList.toggle(
+    "hidden",
+    section !== "authSection"
+  );
+
+  $(section).classList.remove("hidden");
 }
 </script>
 </body>
