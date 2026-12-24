@@ -396,14 +396,18 @@ if (businessParam) {
   openCustomerPage(businessParam);
 } else {
   function showSection(section) {
-  ["authSection","dashboard","customerSection"].forEach(id =>
-    $(id).classList.add("hidden")
-  );
+  ["authSection", "dashboard", "customerSection"].forEach(id => {
+    $(id).classList.add("hidden");
+  });
 
-  $("mainHeading").classList.toggle(
-    "hidden",
-    section !== "authSection"
-  );
+  const heading = $("mainHeading");
+
+  if (heading) {
+    heading.classList.toggle(
+      "hidden",
+      section !== "authSection"
+    );
+  }
 
   $(section).classList.remove("hidden");
 }
