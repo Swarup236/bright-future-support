@@ -31,6 +31,22 @@ label{display:block;font-weight:700;margin-top:10px}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .actions button{flex:1;min-width:115px}
 .stat{font-size:18px;font-weight:700;color:#1d4ed8}
+
+/* Customer FAQ accordion design */
+.welcome-message{margin:12px 0 16px;padding:15px;border:1px solid #bfdbfe;border-radius:12px;background:#eff6ff;color:#1e3a8a;line-height:1.6;font-weight:600}
+.faq-window{margin:14px 0;border:1px solid #bfdbfe;border-radius:14px;background:#f8fbff;overflow:hidden}
+.faq-window>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;background:#dbeafe;color:#1e3a8a;font-size:17px;font-weight:700;cursor:pointer}
+.faq-window>summary::-webkit-details-marker{display:none}
+.faq-window>summary:after{content:"＋";font-size:22px;line-height:1}
+.faq-window[open]>summary:after{content:"−"}
+.faq-window-content{padding:10px}
+.faq-item{margin:8px 0;border:1px solid #dbe3f0;border-radius:10px;background:#fff;overflow:hidden}
+.faq-item>summary{list-style:none;padding:13px;font-weight:700;color:#1e40af;cursor:pointer;line-height:1.45}
+.faq-item>summary::-webkit-details-marker{display:none}
+.faq-item>summary:before{content:"＋";display:inline-block;width:24px;color:#2563eb;font-weight:700}
+.faq-item[open]>summary:before{content:"−"}
+.faq-item .answer{padding:0 14px 14px;margin:0;color:#334155;line-height:1.6}
+.faq-empty{padding:12px;color:#64748b;text-align:center}
 @media(max-width:480px){.container{padding:13px}.actions button{min-width:100%}}
 </style>
 </head>
@@ -66,7 +82,6 @@ label{display:block;font-weight:700;margin-top:10px}
   <section id="dashboard" class="hidden">
     <h2>Business Dashboard</h2>
     <p id="welcomeText" class="subtitle"></p>
-
     <div class="card">
       <h3>আপনার Customer Support Link</h3>
       <input id="supportLink" readonly>
@@ -76,7 +91,6 @@ label{display:block;font-weight:700;margin-top:10px}
       </div>
       <div id="linkMessage" class="status hidden"></div>
     </div>
-
     <div class="card">
       <h3 id="faqFormHeading">➕ Add New FAQ</h3>
       <label>Question</label>
@@ -91,12 +105,10 @@ label{display:block;font-weight:700;margin-top:10px}
       </div>
       <div id="faqMessage" class="status hidden"></div>
     </div>
-
     <div class="card">
       <h3>আপনার FAQ তালিকা</h3>
       <div id="faqList">লোড হচ্ছে...</div>
     </div>
-
     <div class="card">
       <h3>📊 Customer Questions Dashboard</h3>
       <p id="queryCount" class="stat">মোট Customer Questions: 0</p>
@@ -113,8 +125,17 @@ label{display:block;font-weight:700;margin-top:10px}
 
   <section id="customerSection" class="hidden">
     <h2 id="customerBusinessName">Customer Support</h2>
-    <p class="subtitle">নমস্কার! আমাদের Customer Support Assistant-কে আপনার প্রশ্ন করুন।</p>
+    <div class="welcome-message" id="customerWelcomeMessage">নমস্কার! 👋 আমাদের Customer Support-এ আপনাকে স্বাগতম। নিচের FAQ উইন্ডো খুলে আপনার প্রয়োজনীয় প্রশ্নে ক্লিক করুন। চাইলে নিজেও প্রশ্ন লিখে পাঠাতে পারেন।</div>
+
+    <details id="customerFaqWindow" class="faq-window">
+      <summary>📚 সচরাচর জিজ্ঞাসিত প্রশ্ন (FAQ)</summary>
+      <div class="faq-window-content">
+        <div id="customerFaqList"><div class="faq-empty">FAQ লোড হচ্ছে...</div></div>
+      </div>
+    </details>
+
     <div class="card">
+      <h3>✍️ নিজের প্রশ্ন লিখুন</h3>
       <label>আপনার প্রশ্ন</label>
       <textarea id="customerQuestion" placeholder="আপনি কী জানতে চান?"></textarea>
       <button id="sendBtn">Send Message</button>
@@ -160,7 +181,8 @@ let stopQueryListener = null;
 let cachedFaqs = [];
 let cachedQueries = [];
 let editingFaqId = null;
-let isRegistering = false;
+const loggedFaqClicks = new Set();
+
 function showMessage(id, message, type="") {
   const el = $(id);
   el.textContent = message;
@@ -225,10 +247,7 @@ $("registerBtn").addEventListener("click", async () => {
   try {
     const cred = await createUserWithEmailAndPassword(auth,email,password);
     await setDoc(doc(db,"businesses",cred.user.uid),{
-      ownerUid:cred.user.uid,
-      businessName:name,
-      email:email.toLowerCase(),
-      createdAt:serverTimestamp()
+      ownerUid:cred.user.uid,businessName:name,email:email.toLowerCase(),createdAt:serverTimestamp()
     });
     showMessage("registerMessage","Registration সফল হয়েছে। Dashboard খুলছে...","success");
   } catch(e) {
@@ -245,13 +264,9 @@ $("loginBtn").addEventListener("click", async () => {
   if (!email || !password)
     return showMessage("loginMessage","Email এবং Password লিখুন।","error");
   $("loginBtn").disabled = true;
-  try {
-    await signInWithEmailAndPassword(auth,email,password);
-  } catch(e) {
-    showMessage("loginMessage",friendlyError(e),"error");
-  } finally {
-    $("loginBtn").disabled = false;
-  }
+  try { await signInWithEmailAndPassword(auth,email,password); }
+  catch(e) { showMessage("loginMessage",friendlyError(e),"error"); }
+  finally { $("loginBtn").disabled = false; }
 });
 
 $("resetBtn").addEventListener("click", async () => {
@@ -261,9 +276,7 @@ $("resetBtn").addEventListener("click", async () => {
   try {
     await sendPasswordResetEmail(auth,email);
     showMessage("loginMessage","Password reset link আপনার ইমেলে পাঠানো হয়েছে।","success");
-  } catch(e) {
-    showMessage("loginMessage",friendlyError(e),"error");
-  }
+  } catch(e) { showMessage("loginMessage",friendlyError(e),"error"); }
 });
 
 $("logoutBtn").addEventListener("click", async () => {
@@ -285,16 +298,14 @@ async function loadDashboard(user) {
   }
   currentBusinessName = businessSnap.data().businessName || "My Business";
   $("welcomeText").textContent = "Welcome, " + currentBusinessName;
-  $("supportLink").value =
-    location.origin + location.pathname + "?business=" + encodeURIComponent(user.uid);
+  $("supportLink").value = location.origin + location.pathname + "?business=" + encodeURIComponent(user.uid);
   showSection("dashboard");
   listenFaqs(user.uid);
   listenQueries(user.uid);
 }
 
 function listenFaqs(uid) {
-  const ref = collection(db,"businesses",uid,"faqs");
-  stopFaqListener = onSnapshot(ref, snapshot => {
+  stopFaqListener = onSnapshot(collection(db,"businesses",uid,"faqs"), snapshot => {
     cachedFaqs = snapshot.docs.map(d => ({id:d.id,...d.data()}));
     renderFaqs();
   }, error => $("faqList").textContent = friendlyError(error));
@@ -341,9 +352,7 @@ function renderFaqs() {
         await deleteDoc(doc(db,"businesses",currentBusinessId,"faqs",faq.id));
         if (editingFaqId === faq.id) resetFaqForm();
         showMessage("faqMessage","FAQ মুছে ফেলা হয়েছে।","success");
-      } catch(e) {
-        showMessage("faqMessage",friendlyError(e),"error");
-      }
+      } catch(e) { showMessage("faqMessage",friendlyError(e),"error"); }
     });
     actions.append(edit,del);
     item.append(q,a,k,actions);
@@ -367,25 +376,17 @@ $("addFaqBtn").addEventListener("click", async () => {
       await updateDoc(doc(db,"businesses",currentBusinessId,"faqs",editingFaqId),data);
       showMessage("faqMessage","FAQ সফলভাবে Update হয়েছে।","success");
     } else {
-      await addDoc(collection(db,"businesses",currentBusinessId,"faqs"),{
-        ...data,createdAt:serverTimestamp()
-      });
+      await addDoc(collection(db,"businesses",currentBusinessId,"faqs"),{...data,createdAt:serverTimestamp()});
       showMessage("faqMessage","FAQ সফলভাবে সংরক্ষিত হয়েছে।","success");
     }
     resetFaqForm();
-  } catch(e) {
-    showMessage("faqMessage",friendlyError(e),"error");
-  } finally {
-    $("addFaqBtn").disabled = false;
-  }
+  } catch(e) { showMessage("faqMessage",friendlyError(e),"error"); }
+  finally { $("addFaqBtn").disabled = false; }
 });
 $("cancelFaqEditBtn").addEventListener("click",resetFaqForm);
 
 function listenQueries(uid) {
-  const ref = query(
-    collection(db,"businesses",uid,"queries"),
-    orderBy("createdAt","desc")
-  );
+  const ref = query(collection(db,"businesses",uid,"queries"),orderBy("createdAt","desc"));
   stopQueryListener = onSnapshot(ref, snapshot => {
     cachedQueries = snapshot.docs.map(d => ({id:d.id,...d.data()}));
     renderQueries();
@@ -399,7 +400,7 @@ function renderQueries() {
   const box = $("queryList");
   box.innerHTML = "";
   if (!cachedQueries.length) {
-    box.textContent = "এখনও কোনো প্রশ্ন সংরক্ষণ হয়নি।";
+    box.textContent = "এখনও কোনো প্রশ্ন সংরক্ষণ হয়নি。";
     return;
   }
   cachedQueries.forEach(data => {
@@ -412,11 +413,7 @@ function renderQueries() {
     a.textContent = "AI Answer: " + (data.answer || "");
     const t = document.createElement("p");
     t.className = "small";
-    t.textContent = "তারিখ: " + (
-      data.createdAt?.toDate
-        ? data.createdAt.toDate().toLocaleString("bn-IN")
-        : "সময়: সদ্য"
-    );
+    t.textContent = "তারিখ: " + (data.createdAt?.toDate ? data.createdAt.toDate().toLocaleString("bn-IN") : "সময়: সদ্য");
     const del = document.createElement("button");
     del.className = "danger";
     del.textContent = "🗑️ Delete Question";
@@ -425,9 +422,7 @@ function renderQueries() {
       try {
         await deleteDoc(doc(db,"businesses",currentBusinessId,"queries",data.id));
         showMessage("queryMessage","প্রশ্নটি মুছে ফেলা হয়েছে।","success");
-      } catch(e) {
-        showMessage("queryMessage","Delete করা যায়নি: "+friendlyError(e),"error");
-      }
+      } catch(e) { showMessage("queryMessage","Delete করা যায়নি: "+friendlyError(e),"error"); }
     });
     item.append(q,a,t,del);
     box.appendChild(item);
@@ -437,30 +432,22 @@ function renderQueries() {
 $("refreshQueriesBtn").addEventListener("click", async () => {
   clearMessage("queryMessage");
   try {
-    const snap = await getDocs(query(
-      collection(db,"businesses",currentBusinessId,"queries"),
-      orderBy("createdAt","desc")
-    ));
+    const snap = await getDocs(query(collection(db,"businesses",currentBusinessId,"queries"),orderBy("createdAt","desc")));
     cachedQueries = snap.docs.map(d => ({id:d.id,...d.data()}));
     renderQueries();
     showMessage("queryMessage","Customer Questions Refresh হয়েছে।","success");
-  } catch(e) {
-    showMessage("queryMessage",friendlyError(e),"error");
-  }
+  } catch(e) { showMessage("queryMessage",friendlyError(e),"error"); }
 });
 
 $("deleteAllQueriesBtn").addEventListener("click", async () => {
   if (!currentBusinessId) return;
-  if (!cachedQueries.length) {
-    showMessage("queryMessage","মুছে ফেলার মতো কোনো প্রশ্ন নেই।");
-    return;
-  }
+  if (!cachedQueries.length) return showMessage("queryMessage","মুছে ফেলার মতো কোনো প্রশ্ন নেই।");
   if (!confirm("এই Business-এর সব Customer Questions স্থায়ীভাবে মুছে ফেলবেন?")) return;
   $("deleteAllQueriesBtn").disabled = true;
   try {
     const snap = await getDocs(collection(db,"businesses",currentBusinessId,"queries"));
     const docs = snap.docs;
-    for (let i=0; i<docs.length; i+=450) {
+    for (let i=0;i<docs.length;i+=450) {
       const batch = writeBatch(db);
       docs.slice(i,i+450).forEach(d => batch.delete(d.ref));
       await batch.commit();
@@ -468,11 +455,8 @@ $("deleteAllQueriesBtn").addEventListener("click", async () => {
     cachedQueries = [];
     renderQueries();
     showMessage("queryMessage","এই Business-এর সব Customer Questions মুছে ফেলা হয়েছে।","success");
-  } catch(e) {
-    showMessage("queryMessage","সব প্রশ্ন মুছতে সমস্যা হয়েছে: "+friendlyError(e),"error");
-  } finally {
-    $("deleteAllQueriesBtn").disabled = false;
-  }
+  } catch(e) { showMessage("queryMessage","সব প্রশ্ন মুছতে সমস্যা হয়েছে: "+friendlyError(e),"error"); }
+  finally { $("deleteAllQueriesBtn").disabled = false; }
 });
 
 function csvCell(value) {
@@ -481,18 +465,12 @@ function csvCell(value) {
   return '"' + s.replace(/"/g,'""') + '"';
 }
 $("downloadCsvBtn").addEventListener("click", () => {
-  if (!cachedQueries.length) {
-    showMessage("queryMessage","CSV ডাউনলোড করার মতো কোনো Customer Question নেই।","error");
-    return;
-  }
+  if (!cachedQueries.length)
+    return showMessage("queryMessage","CSV ডাউনলোড করার মতো কোনো Customer Question নেই।","error");
   const rows = [["Question","AI Answer","Date"]];
   cachedQueries.forEach(x => {
     const date = x.createdAt?.toDate ? x.createdAt.toDate() : null;
-    rows.push([
-      x.question || "",
-      x.answer || "",
-      date ? date.toLocaleString("en-IN") : "Date unavailable"
-    ]);
+    rows.push([x.question || "",x.answer || "",date ? date.toLocaleString("en-IN") : "Date unavailable"]);
   });
   const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n");
   const blob = new Blob([csv],{type:"text/csv;charset=utf-8;"});
@@ -519,8 +497,7 @@ $("copyLinkBtn").addEventListener("click", async () => {
 $("shareLinkBtn").addEventListener("click", async () => {
   const url = $("supportLink").value;
   try {
-    if (navigator.share)
-      await navigator.share({title:currentBusinessName+" Customer Support",text:"Customer Support Link",url});
+    if (navigator.share) await navigator.share({title:currentBusinessName+" Customer Support",text:"Customer Support Link",url});
     else {
       await navigator.clipboard.writeText(url);
       showMessage("linkMessage","Share সুবিধা নেই, লিংক কপি হয়েছে।","success");
@@ -534,8 +511,7 @@ function findAnswer(question) {
   const q = normalize(question);
   let best = null, bestScore = 0;
   for (const faq of cachedFaqs) {
-    const terms = [faq.question || "", ...(String(faq.keywords || "").split(","))]
-      .map(normalize).filter(Boolean);
+    const terms = [faq.question || "",...(String(faq.keywords || "").split(","))].map(normalize).filter(Boolean);
     for (const term of terms) {
       let score = 0;
       if (q.includes(term)) score = term.length + 3;
@@ -545,10 +521,7 @@ function findAnswer(question) {
         const hits = words.filter(w => q.includes(w)).length;
         if (words.length && hits) score = hits / words.length * term.length;
       }
-      if (score > bestScore) {
-        bestScore = score;
-        best = faq;
-      }
+      if (score > bestScore) { bestScore = score; best = faq; }
     }
   }
   return best && bestScore >= 2
@@ -556,12 +529,55 @@ function findAnswer(question) {
     : "দুঃখিত, এই প্রশ্নের উত্তর এখনো আমাদের FAQ-তে যোগ করা হয়নি। অনুগ্রহ করে Business-এর সঙ্গে যোগাযোগ করুন।";
 }
 
+/* Customer FAQ accordion: প্রশ্নে ক্লিক করলে উত্তর দেখাবে এবং dashboard-এ লগ করবে। */
+function renderCustomerFaqs() {
+  const box = $("customerFaqList");
+  box.innerHTML = "";
+  if (!cachedFaqs.length) {
+    const empty = document.createElement("div");
+    empty.className = "faq-empty";
+    empty.textContent = "এখনও কোনো FAQ যোগ করা হয়নি।";
+    box.appendChild(empty);
+    return;
+  }
+  cachedFaqs.forEach(faq => {
+    const details = document.createElement("details");
+    details.className = "faq-item";
+    const summary = document.createElement("summary");
+    summary.textContent = faq.question || "প্রশ্ন";
+    const answer = document.createElement("div");
+    answer.className = "answer";
+    answer.textContent = faq.answer || "এই প্রশ্নের উত্তর এখনো যোগ করা হয়নি।";
+    details.append(summary,answer);
+    details.addEventListener("toggle", async () => {
+      if (!details.open || loggedFaqClicks.has(faq.id)) return;
+      loggedFaqClicks.add(faq.id);
+      try {
+        await addDoc(collection(db,"businesses",currentBusinessId,"queries"),{
+          question:faq.question || "",
+          answer:faq.answer || "",
+          source:"faq_click",
+          faqId:faq.id,
+          createdAt:serverTimestamp()
+        });
+      } catch(e) {
+        loggedFaqClicks.delete(faq.id);
+        showMessage("customerMessage","FAQ উত্তর দেখা যাচ্ছে, তবে Dashboard-এ সংরক্ষণ হয়নি: "+friendlyError(e),"error");
+      }
+    });
+    box.appendChild(details);
+  });
+}
+
 async function openCustomerPage(uid) {
   stopListeners();
   currentBusinessId = uid;
+  loggedFaqClicks.clear();
   showSection("customerSection");
   $("customerBusinessName").textContent = "Customer Support";
+  $("customerFaqList").innerHTML = '<div class="faq-empty">FAQ লোড হচ্ছে...</div>';
   $("sendBtn").disabled = true;
+  clearMessage("customerMessage");
   try {
     const snap = await getDoc(doc(db,"businesses",uid));
     if (!snap.exists()) throw new Error("এই Support Link-এর Business পাওয়া যায়নি।");
@@ -569,8 +585,10 @@ async function openCustomerPage(uid) {
     $("customerBusinessName").textContent = currentBusinessName + " — Customer Support";
     const faqSnap = await getDocs(collection(db,"businesses",uid,"faqs"));
     cachedFaqs = faqSnap.docs.map(d => ({id:d.id,...d.data()}));
+    renderCustomerFaqs();
     $("sendBtn").disabled = false;
   } catch(e) {
+    $("customerFaqList").textContent = friendlyError(e);
     showMessage("customerMessage",friendlyError(e),"error");
   }
 }
@@ -580,21 +598,16 @@ $("sendBtn").addEventListener("click", async () => {
   const question = $("customerQuestion").value.trim();
   if (!question) return showMessage("customerMessage","আপনার প্রশ্নটি লিখুন।","error");
   if (!currentBusinessId) return showMessage("customerMessage","Support page লোড হয়নি।","error");
-  if (question.length > 1000)
-    return showMessage("customerMessage","প্রশ্নটি ১০০০ অক্ষরের মধ্যে লিখুন।","error");
+  if (question.length > 1000) return showMessage("customerMessage","প্রশ্নটি ১০০০ অক্ষরের মধ্যে লিখুন।","error");
   $("sendBtn").disabled = true;
   const answer = findAnswer(question);
   try {
-    await addDoc(collection(db,"businesses",currentBusinessId,"queries"),{
-      question,answer,createdAt:serverTimestamp()
-    });
+    await addDoc(collection(db,"businesses",currentBusinessId,"queries"),{question,answer,source:"typed_question",createdAt:serverTimestamp()});
     showMessage("customerMessage",answer,"success");
     $("customerQuestion").value = "";
   } catch(error) {
     showMessage("customerMessage","উত্তর তৈরি হয়েছে, কিন্তু প্রশ্ন সংরক্ষণ হয়নি: "+friendlyError(error),"error");
-  } finally {
-    $("sendBtn").disabled = false;
-  }
+  } finally { $("sendBtn").disabled = false; }
 });
 
 $("backHomeBtn").addEventListener("click", () => {
@@ -605,11 +618,8 @@ $("backHomeBtn").addEventListener("click", () => {
 onAuthStateChanged(auth, async user => {
   if (businessParam) return;
   if (user) {
-    try {
-      await loadDashboard(user);
-    } catch(e) {
-      showMessage("loginMessage",friendlyError(e),"error");
-    }
+    try { await loadDashboard(user); }
+    catch(e) { showMessage("loginMessage",friendlyError(e),"error"); }
   } else {
     stopListeners();
     currentUser = currentBusinessId = null;
@@ -619,11 +629,8 @@ onAuthStateChanged(auth, async user => {
   }
 });
 
-if (businessParam) {
-  openCustomerPage(businessParam);
-} else {
-  showSection("authSection");
-}
+if (businessParam) openCustomerPage(businessParam);
+else showSection("authSection");
 </script>
 </body>
 </html>
