@@ -160,7 +160,7 @@ let stopQueryListener = null;
 let cachedFaqs = [];
 let cachedQueries = [];
 let editingFaqId = null;
-
+let isRegistering = false;
 function showMessage(id, message, type="") {
   const el = $(id);
   el.textContent = message;
